@@ -5,12 +5,30 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Street Light Council</title>
 <meta name="claude:search" content="The Street Light Council: a Grade 9 electronics and collaboration game set in a realistic 3D village lane at night. The player tests a solar street light kit (LEDs, hood, light sensor), hears four neighbours with conflicting needs, meets a 56 watt-hour battery limit, and signs one setting. A SKAI mission, STEM simulation and browser learning game.">
+<!-- The front page is plain HTML with its own styles, so it shows before the game has even arrived. The build moves the game script to the very end of the page. -->
+<style>
+html,body{margin:0;height:100%;background:#0a1426;overflow:hidden}
+#front{position:fixed;inset:0;z-index:90;background:radial-gradient(ellipse 60% 70% at 68% 34%,#3a3a3c 0,#1a2740 34%,#0a1426 72%);color:#f7f1e3;font-family:Mukta,system-ui,sans-serif;transition:opacity .7s ease}
+#front.off{opacity:0;pointer-events:none}
+#front img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 50%}
+#front .sh{position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,10,22,.78) 0,rgba(5,10,22,.42) 38%,rgba(5,10,22,0) 64%)}
+#front .in{position:absolute;left:clamp(28px,6.5vw,130px);top:50%;transform:translateY(-54%);max-width:min(46vw,680px)}
+#front h1{font:400 clamp(38px,min(6.6vw,12.5vh),112px)/1 Rozha,Georgia,serif;margin:0;text-wrap:balance}
+#front p{font-size:clamp(15px,min(1.6vw,3.4vh),24px);line-height:1.4;margin:1em 0 0;opacity:.9}
+#enter{position:relative;overflow:hidden;margin-top:clamp(18px,5vh,46px);min-height:clamp(48px,8.4vh,66px);min-width:290px;padding:0 30px;border:0;border-radius:12px;background:#5d5136;color:#fff6df;font:800 clamp(17px,min(1.7vw,3.8vh),23px) Mukta,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#enter i{position:absolute;inset:0;background:#ffb52e;transform:scaleX(0);transform-origin:0 50%;transition:transform .35s ease;opacity:.42}
+#enter span{position:relative}
+#enter:not([disabled]){background:#ffb52e;color:#241603;cursor:pointer}#enter:not([disabled]) i{opacity:0}
+#enter:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+<!-- This is the source page: it needs the dev server. Opened any other way, go to the built game instead of waiting at 0%. The build removes this script. -->
+<script id="src-only">(()=>{const go=()=>location.replace('dist/index.html'+location.hash);if(location.protocol==='file:')go();else addEventListener('error',(e)=>{if((e.target&&e.target.tagName==='SCRIPT')||/module (specifier|name)/i.test(e.message||''))go()},true)})()</script>
 </head>
 <body>
+<div id="front"><img src="/src/cover/cover_lane.webp" alt=""><div class="sh"></div><div class="in"><h1>The Street Light Council</h1><p>Four neighbours. One lamp. One night’s battery.</p><button id="enter" disabled><i></i><span>Lighting the lane · 0%</span></button></div></div>
 <div id="app" role="application" aria-label="The Street Light Council">
   <div id="gl"></div>
   <div id="vign"></div>
-  <div id="grain"></div>
   <div id="overlay"></div>
 </div>
 <script type="module" src="/src/main.js"></script>
