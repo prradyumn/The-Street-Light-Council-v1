@@ -1,0 +1,34 @@
+import './style.css';
+import gsap from 'gsap';
+import { Stage } from './core/stage.js';
+import { World } from './core/world.js';
+import { Props } from './core/props.js';
+import { UI, h, enter, leave, ARROW } from './core/ui.js';
+import { Audio } from './core/audio.js';
+import { s1 } from './scenes/s1.js'; import { s2 } from './scenes/s2.js'; import { s3, s4 } from './scenes/s3.js'; import { s5 } from './scenes/s5.js'; import { s6 } from './scenes/s6.js'; import { s7 } from './scenes/s7.js'; import { s8 } from './scenes/s8.js';
+import * as C from './sim/council.js'; import { S } from './scenes/kit.js';
+
+const files = import.meta.glob('./assets/*.{webp,jpg,png,glb,json,mp3}', { eager: true, query: '?url', import: 'default' }), A = {};
+for (const [p, u] of Object.entries(files)) A[p.split('/').pop().replace(/\.\w+$/, '')] = u;
+const app = document.getElementById('app');
+document.body.insertAdjacentHTML('beforeend', '<div id="rotate"><div><b>The Street Light Council</b>Turn your phone sideways to begin.</div></div>');
+const fit = () => { const ae = document.activeElement; if (ae && ae.tagName === 'TEXTAREA' && app.dataset.scale) return; const de = document.documentElement, w = de.clientWidth || innerWidth, H = de.clientHeight || innerHeight, s = Math.min(w / 1280, H / 720); app.style.transform = `translate(${(w - 1280 * s) / 2}px, ${(H - 720 * s) / 2}px) scale(${s})`; app.dataset.scale = s; app.classList.toggle('small', s < 0.8); app.classList.toggle('tiny', s < 0.65); };
+fit(); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250)); document.addEventListener('focusout', () => setTimeout(fit, 300));
+const audio = new Audio(), stage = new Stage(document.getElementById('gl'));
+const dpr = () => { if (stage.step >= 2) return; stage.renderer.setPixelRatio(Math.min(devicePixelRatio * (+app.dataset.scale || 1), stage.high ? 1.75 : 1)); stage.resize(); }; dpr(); addEventListener('resize', dpr);
+const ui = new UI(app, stage, audio); ui.A = A; const G = { stage, ui, audio, A }; window.__G = G; window.__gsap = gsap; window.__C = C; window.__S = S;
+addEventListener('unhandledrejection', (e) => console.error('UNHANDLED', e.reason && (e.reason.stack || e.reason)));
+const SC = { s1, s2, s3, s4, s5, s6, s7, s8 }, ORDER = Object.keys(SC);
+async function boot() {
+  const load = h('div', { id: 'load' }, h('div', {}, h('div', { class: 'k' }, 'Lighting the lane'), h('div', { class: 'p' }, h('i')))); app.append(load); const bar = load.querySelector('i'), step = (k) => { bar.style.width = `${k * 100}%`; };
+  try { await Promise.all(['600 20px Mukta', '800 20px Mukta', '600 20px Caveat', '400 20px Rozha'].map((f) => document.fonts.load(f))); G.world = new World(stage); await G.world.load(A, step); G.props = new Props(stage, G.world); await G.props.load(A.props); step(1); } catch (e) { console.error('LOAD', e && e.stack); }
+  G.props.bench.visible = true; G.props.pcard.visible = true; stage.renderer.compile(stage.scene, stage.camera); G.props.bench.visible = G.props.pcard.visible = false; await new Promise((r) => setTimeout(r, 150)); await leave(load, 0.5); start();
+}
+function start() {
+  const from = location.hash.slice(1); G.world.setup({ leds: 3, hood: 0 }); G.world.setTime(18.35); G.world.lamp(true, true); stage.cut({ pos: [-1.3, 1.0, -1.2], look: [0.75, 3.1, -10], fov: 50 }); ui.black(false, 2.2);
+  const drift = gsap.to(stage.camera.position, { x: -0.7, y: 1.5, z: -2.6, duration: 26, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+  const el = h('div', { class: 'title', style: 'z-index:45;top:44%' }, h('div', { class: 'h' }, 'The Street Light Council'), h('div', { class: 's' }, 'Four neighbours, one lamp, one night’s battery. About 15 minutes, alone or as a team of four.')), go = h('button', { class: 'go hot', style: 'z-index:46;bottom:112px', html: `Enter the lane ${ARROW}` }); app.append(el, go); enter(el.children[0], 0.2); enter(el.children[1], 0.5); enter(go, 0.9, 10); let on = false;
+  go.onclick = async () => { if (on) return; on = true; ui.soundOn(); await Promise.all([leave(el, 0.5), leave(go, 0.3)]); await ui.black(true, 0.7); drift.kill(); play(ORDER.includes(from) ? from : 's1'); };
+}
+async function play(from) { for (let i = ORDER.indexOf(from); i < ORDER.length; i++) { G.at = ORDER[i]; try { const r = SC[ORDER[i]](G); if (ORDER[i] !== 's1') ui.black(false, 0.8); await r; } catch (e) { console.error('SCENE', ORDER[i], e && e.stack); throw e; } ui.clear(); if (i < ORDER.length - 1 && ORDER[i + 1] !== 's8') await ui.black(true, 0.6); } }
+boot();

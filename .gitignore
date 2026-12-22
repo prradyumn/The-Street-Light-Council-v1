@@ -1,0 +1,8 @@
+node_modules
+dist
+__pycache__
+.DS_Store
+raw/*.blend1
+raw/*.npy
+raw/*.png
+The Street Light Council*.html
