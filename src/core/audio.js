@@ -79,6 +79,7 @@ export class Audio {
   }
   night(k) { if (this.crick) this.crick.gain.setTargetAtTime(k, this.ctx.currentTime, 0.6); }
   step(stick) { this.noise(0.09, 'lowpass', 900, 250, 0.16); if (stick) { this.tone(420, 'triangle', 0.002, 0.16, 0.06, 0.05); this.noise(0.05, 'bandpass', 1500, 900, 0.18, 0.05); } }
+  crack() { this.noise(0.05, 'highpass', 1800, 4200, 0.42); this.noise(0.07, 'bandpass', 900, 500, 0.3, 0.035); this.tone(310, 'triangle', 0.001, 0.2, 0.05); }
   paper() { this.noise(0.16, 'highpass', 2600, 5200, 0.1); }
   relay(on) { this.tone(on ? 1900 : 900, 'square', 0.001, 0.09, 0.02); this.noise(0.05, 'highpass', 3000, 2000, 0.12); }
   stampS() { this.tone(110, 'sine', 0.003, 0.5, 0.16); this.noise(0.09, 'lowpass', 1200, 200, 0.4); }

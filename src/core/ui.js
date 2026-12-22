@@ -29,6 +29,13 @@ export function leave(el, dur = 0.4) {
   return new Promise((r) => gsap.to(el, { opacity: 0, y: -8, duration: dur, ease: 'power2.in', onComplete: () => { el.remove(); r(); } }));
 }
 
+// The next thing to do glows: a slow gold pulse, on one control or evenly across a whole group, never on one answer.
+export function beckon(els, on = true, delay = 0.6, step = 0) {
+  [].concat(els).forEach((el, i) => { if (!el) return; if (on && !el.classList.contains('beckon')) { el.style.setProperty('--bd', `${delay + i * step}s`); el.classList.add('beckon'); } else if (!on) el.classList.remove('beckon'); });
+}
+// Is this a real answer? At least `n` different words, and not one key held down.
+export function realWords(s, n = 3) { const w = (s.toLowerCase().match(/[\p{L}\p{M}\d:.]+/gu) || []).filter((x) => !/(.)\1{3,}/u.test(x) && (/\d/.test(x) || !/^[a-z]+$/.test(x) || /[aeiouy]/.test(x))); return new Set(w).size >= n && w.join('').length >= n * 3; }
+
 export class UI {
   constructor(app, stage, audio) {
     this.app = app; this.stage = stage; this.audio = audio;
@@ -59,7 +66,9 @@ export class UI {
     gsap.killTweensOf(this.sn); this.stage.snap(this.sx); this.sn.style.opacity = 1; this.sn.style.display = 'block';
     return gsap.to(this.sn, { opacity: 0, duration: dur, delay: 0.06, ease: 'sine.inOut', onComplete: () => { this.sn.style.display = 'none'; } });
   }
-  bars(on, dur = 1.0) { return gsap.to([this.barT, this.barB], { height: on ? 74 : 0, duration: dur, ease: 'power3.inOut' }); }
+  // Make the dissolve still once behind the front page, so the first scene change does not have to.
+  warm() { this.dissolve(0.01); }
+  bars(on, dur = 1.0) { this.app.classList.toggle('barred', on); return gsap.to([this.barT, this.barB], { height: on ? 74 : 0, duration: dur, ease: 'power3.inOut' }); }
 
   async title({ k = '', h: head = '', s = '' }, hold = 2200) {
     const el = h('div', { class: 'title' },
@@ -80,7 +89,7 @@ export class UI {
   // ------------------------------------------------------------ the radio: one line, then gone
   // speak(id) plays a scripted line; say(who, words) is for lines built from the student's own results.
   speak(id, o) { return this.say(BY[id][0], BY[id][1], o); }
-  async say(who, line, { auto = 0 } = {}) {
+  async say(who, line, { auto = true } = {}) {
     this.o.querySelectorAll('.radio').forEach((e) => e.remove());
     const words = line.split(' ');
     const el = h('div', { class: 'radio' }, h('div', { class: 'who' }, h('i'), who), h('div', { class: 'line' }, ...words.flatMap((w, i) => [h('span', {}, w), i < words.length - 1 ? ' ' : ''])));
@@ -104,28 +113,27 @@ export class UI {
     this.o.append(skip);
     await typing;
     skip.remove(); removeEventListener('keydown', finish);
-    if (auto) await wait(auto);
-    else await this.tap(voice ? Math.max(600, (voice.dur * 1000) - 600) : 1400);
+    // The line moves on by itself when the voice ends, or after reading time until voices exist. A tap moves it on sooner.
+    const left = typeof auto === 'number' ? auto : voice ? Math.max(600, voice.dur * 100 + 650) : Math.max(1500, words.length * 230);
+    await this.tap(0, el, left, true);
     if (voice) voice.stop();
     await leave(el, 0.35);
   }
   async lines(list) { for (const [who, line, o] of list) await this.say(who, line, o); }
 
-  // Wait for any tap / Space / Enter, with a quiet cue that appears only after a beat.
-  tap(cueDelay = 1400) {
+  // Moves on by itself once there has been time to read `host`; a thin bar under it shows how long. Tap, Space or Enter is sooner.
+  tap(min = 0, host = null, ms = 0, bare = false) {
+    host = host || [...this.o.querySelectorAll('.verdict, .radio')].pop() || null; const words = host ? host.textContent.trim().split(/\s+/).length : 8;
+    ms = ms || Math.max(min, Math.min(11000, 1500 + words * 290));
     return new Promise((res) => {
-      const cue = h('div', { class: 'tapnext' }, 'Tap', h('i'));
-      const catcher = h('div', { class: 'hot', style: 'position:absolute;inset:0;z-index:19' });
-      this.o.append(catcher);
-      const t = setTimeout(() => { this.o.append(cue); enter(cue, 0, 0); }, cueDelay);
-      const born = performance.now();
+      const bar = !bare && host ? h('div', { class: 'autobar', style: `--d:${ms}ms` }, h('i')) : null; if (bar) host.append(bar);
+      const catcher = h('div', { class: 'hot', style: 'position:absolute;inset:0;z-index:33' }); this.o.append(catcher); const born = performance.now();
       const done = (e) => {
         if (e && e.type === 'keydown' && !['Space', 'Enter'].includes(e.code)) return;
-        if (performance.now() - born < 650) return;   // a fast double-tap must not skip the next line unread
-        clearTimeout(t); catcher.remove(); leave(cue, 0.2); removeEventListener('keydown', done); this.audio.click(); res();
+        if (e && performance.now() - born < 450) return;   // a fast double-tap must not skip the next thing unread
+        clearTimeout(t); catcher.remove(); bar && bar.remove(); removeEventListener('keydown', done); if (e) this.audio.click(); res();
       };
-      catcher.addEventListener('pointerdown', done);
-      addEventListener('keydown', done);
+      const t = setTimeout(done, ms); catcher.addEventListener('pointerdown', done); addEventListener('keydown', done);
     });
   }
 
@@ -137,7 +145,7 @@ export class UI {
   }
   unfocus(dur = 0.7) { this.spTarget = null; gsap.to(this.sp, { a: 0, r: 1100, duration: dur, ease: 'power2.inOut', onUpdate: () => this.paintSpot() }); }
   paintSpot() {
-    const s = this.spotEl.style, sp = this.sp;
+    const s = this.spotEl.style, sp = this.sp, key = [sp.x, sp.y, sp.r, sp.f, sp.a * 100].map(Math.round).join(); if (key === this.spKey) return; this.spKey = key;   // each write repaints the whole layer
     s.setProperty('--x', `${sp.x}px`); s.setProperty('--y', `${sp.y}px`); s.setProperty('--r', `${sp.r}px`); s.setProperty('--f', `${sp.f}px`);
     s.opacity = sp.a;
   }
@@ -145,7 +153,7 @@ export class UI {
     if (this.spTarget && this.sp.a > 0) { const p = this.stage.toScreen(this.spTarget); this.sp.x += (p.x - this.sp.x) * 0.25; this.sp.y += (p.y - this.sp.y) * 0.25; this.paintSpot(); }
     for (const pin of this.pins) {
       const p = this.stage.toScreen(pin.at());
-      pin.el.style.left = `${p.x}px`; pin.el.style.top = `${p.y}px`;
+      const k = `${Math.round(p.x)}px ${Math.max(76, Math.round(p.y))}px`; if (k !== pin.k) { pin.k = k; pin.el.style.translate = k; }
     }
   }
 
@@ -163,7 +171,7 @@ export class UI {
   // Choice cards. One question, up to three answers, each led by an icon so it reads before the words do.
   // Tap or press 1–3 to choose; the action button sits in its slot from the start (disabled, with a hint),
   // so nothing jumps when the student picks. Enter confirms.
-  async cards(items, goLabel = 'Lock it in', sub = 'Pick the one you believe') {
+  async cards(items, goLabel = 'Lock it in', sub = 'Pick the one you believe', nudge = '') {
     const wrap = h('div', { class: 'cards' + (items.length > 3 ? ' four' : ''), role: 'radiogroup' });
     let pick = -1, locked = false;
     const go = h('button', { class: 'go hot', html: `${goLabel} ${ARROW}`, disabled: true });
@@ -172,7 +180,7 @@ export class UI {
       if (locked || i < 0 || i >= els.length) return;
       pick = i; this.audio.click();
       els.forEach((e, j) => { e.classList.toggle('sel', j === i); e.classList.toggle('dim', j !== i); e.setAttribute('aria-checked', j === i ? 'true' : 'false'); });
-      go.disabled = false; hint.textContent = '';
+      go.disabled = false; hint.textContent = ''; beckon(els, false); beckon(go, true, 0.2); this.unidle();
       gsap.fromTo(els[i].querySelector('.ic'), { scale: 0.85 }, { scale: 1, duration: 0.5, ease: 'back.out(3)' });
     };
     const els = items.map((it, i) => h('button', { class: 'card qcard hot', role: 'radio', 'aria-checked': 'false', onclick: () => choose(i) },
@@ -182,7 +190,7 @@ export class UI {
     const foot = h('div', { class: 'qfoot' }, go, hint);
     this.o.append(wrap, foot);
     els.forEach((e, i) => { enter(e, 0.35 + i * 0.32, 22); setTimeout(() => this.audio.tick && this.audio.tick(), 350 + i * 320); });
-    enter(foot, 0.35 + els.length * 0.32, 8);
+    enter(foot, 0.35 + els.length * 0.32, 8); beckon(els, true, 1.6 + els.length * 0.32); this.idle(wrap, nudge || `Tap one, then press “${goLabel}”`, 9000);
     const key = (e) => {
       if (/^Digit[1-9]$/.test(e.code)) choose(+e.code.slice(5) - 1);
       else if ((e.code === 'Enter' || e.code === 'NumpadEnter') && pick >= 0 && !locked && document.activeElement?.tagName !== 'TEXTAREA') go.click();
@@ -190,7 +198,7 @@ export class UI {
     addEventListener('keydown', key);
     await new Promise((r) => go.addEventListener('click', r, { once: true }));
     removeEventListener('keydown', key);
-    locked = true; els.forEach((e) => { e.disabled = true; }); go.disabled = true;
+    locked = true; this.unidle(); els.forEach((e) => { e.disabled = true; }); go.disabled = true; beckon(go, false);
     this.audio.good();
     const chosen = els[pick];
     await Promise.all([...els.filter((e) => e !== chosen).map((e) => leave(e, 0.3)), leave(foot, 0.3)]);
@@ -199,39 +207,35 @@ export class UI {
     return pick;
   }
 
-  // Say why. The chosen guess stays on screen as context; starters fill the box; a gentle counter says
-  // when it is enough. Starters are prompts to think with, not answers.
-  async reason(stem, starters, minLen = 10, goLabel = 'Write it down', whole = false) {
-    const chosen = null;
-    const ta = h('textarea', { 'aria-label': stem, placeholder: 'Write here…', maxlength: 170 });
-    const count = h('span', { class: 'cnt' }, '');
-    const chips = h('div', { class: 'chips' }, h('span', { class: 'lbl' }, whole ? 'Or use' : 'Start with'), ...starters.map((s) => h('button', { class: 'chip hot', onclick: () => { ta.value = s + (whole ? '' : ' '); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); check(); } }, whole ? s : s + '…')));
-    const ctx = chosen ? h('div', { class: 'ctx' }, h('div', { class: 'ic', html: chosen.icon || '' }), h('div', {}, h('div', { class: 'k' }, 'Your guess'), h('div', { class: 't' }, chosen.t))) : null;
-    const field = h('div', { class: 'field' }, ta, count);
-    const el = h('div', { class: 'reason' }, ctx, h('div', { class: 'stem' }, stem), field, chips);
-    ta.classList.add('hot');
-    const go = h('button', { class: 'go hot', html: `${goLabel} ${ARROW}`, disabled: true });
-    const check = () => {
-      const v0 = ta.value.trim(), st = whole ? null : starters.filter((x) => v0.startsWith(x.trim())).sort((a, b) => b.length - a.length)[0];
-      const n = st ? minLen - 8 + (v0.length - st.trim().length) : v0.length; go.disabled = n < minLen;   // a starter alone is not an answer
-      count.textContent = n < minLen ? `${minLen - n} more letters` : '✓ enough';
-      count.classList.toggle('ok', n >= minLen);
-    };
-    ta.addEventListener('input', check); check();
-    this.o.append(el);
-    if (ctx) enter(ctx, 0, 8);
-    enter(el.querySelector('.stem'), 0.15); enter(field, 0.4); enter(chips, 0.8);
-    setTimeout(() => { this.o.append(go); enter(go, 0, 10); }, 1100);
-    await new Promise((r) => go.addEventListener('click', r, { once: true }));
-    this.audio.good();
-    await Promise.all([leave(el), leave(go)]);
-    return ta.value.trim();
+  // Write in your own words. `lead` is the start of the sentence, already on the paper; `starters` are openings to choose from.
+  // Neither counts as an answer: the button wakes only when the student has added real words of their own.
+  async reason({ label = 'Write here', lead = '', starters = [], words = 3, go: goLabel = 'Write it down', nudge = 'Finish the sentence in your own words' }) {
+    const ta = h('textarea', { 'aria-label': `${label}. ${lead}`, placeholder: lead ? '…' : 'Write here…', maxlength: 150, class: 'hot' }), count = h('span', { class: 'cnt' }), field = h('div', { class: 'field paper' }, lead ? h('div', { class: 'lead' }, lead) : null, ta, count);
+    const chips = starters.length ? h('div', { class: 'chips' }, h('span', { class: 'lbl' }, 'Start with'), ...starters.map((s) => h('button', { class: 'chip hot', onclick: () => { ta.value = s + ' '; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); check(); } }, s + '…'))) : null;
+    const el = h('div', { class: 'reason' }, field, chips), go = h('button', { class: 'go hot', html: `${goLabel} ${ARROW}`, disabled: true });
+    const own = () => { const v = ta.value.trim(), s = starters.filter((x) => v.startsWith(x)).sort((a, b) => b.length - a.length)[0]; return s ? v.slice(s.length) : v; };
+    const check = () => { const ok = realWords(own(), words); go.disabled = !ok; count.textContent = ok ? '✓' : ta.value.trim() ? 'Add a few words of your own' : ''; count.classList.toggle('ok', ok); beckon(go, ok, 0.2); beckon(field, !ta.value.trim()); if (ta.value.trim()) this.unidle(); };
+    ta.addEventListener('input', check); this.o.append(el, go); enter(field, 0.3); if (chips) enter(chips, 0.6); enter(go, 0.8, 10); check(); this.idle(field, nudge, 8000);
+    await new Promise((r) => go.addEventListener('click', r, { once: true })); this.unidle(); this.audio.good(); ta.blur(); await Promise.all([leave(el), leave(go)]); return `${lead} ${ta.value.trim()}`.trim();
+  }
+
+  // Work out a number. The equation has one blank; the hints get closer with each miss, and the third shows the working.
+  async number({ eq, unit = '', answer, hints = [] }) {
+    const box = h('b', { class: 'blank' }, '?'), line = h('div', { class: 'calc' }, h('span', { html: eq }), ' = ', box, ' ' + unit), help = h('div', { class: 'calchelp' }), pad = h('div', { class: 'pad' }); let v = '', miss = 0;
+    const show = () => { box.textContent = v || '?'; ok.disabled = !v; beckon(ok, !!v, 0.3); };
+    const press = (k) => { if (pad.dataset.l) return; this.audio.click(); this.unidle(); v = k === '⌫' ? v.slice(0, -1) : v.length < 5 && !(k === '.' && v.includes('.')) ? v + k : v; box.classList.remove('bad'); show(); };
+    const keys = [...'1234567890.⌫'].map((k) => h('button', { class: 'seg hot', 'aria-label': k === '⌫' ? 'Delete' : k, onclick: () => press(k) }, k)), ok = h('button', { class: 'act hot', disabled: true }, 'Check'); pad.append(...keys, ok);
+    this.o.append(line, help, pad); enter(line, 0.2, 10); enter(pad, 0.5, 14); beckon(box); this.idle(pad, 'Multiply across, then type it here', 9000);
+    const key = (e) => { if (/^[0-9.]$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Enter' && v) ok.click(); }; addEventListener('keydown', key);
+    await new Promise((res) => { ok.onclick = () => { if (pad.dataset.l) return; if (Math.abs(parseFloat(v) - answer) < 0.051) { pad.dataset.l = 1; box.classList.add('ok'); this.audio.good(); res(); return; }
+      this.audio.soft(); box.classList.add('bad'); help.innerHTML = hints[Math.min(miss, hints.length - 1)] || ''; enter(help, 0, 4); v = ''; ok.disabled = true; beckon(ok, false); if (++miss >= 3) { pad.dataset.l = 1; setTimeout(() => { box.textContent = String(answer); box.classList.remove('bad'); box.classList.add('ok'); res(); }, 1600); } }; });
+    removeEventListener('keydown', key); beckon(box, false); this.unidle(); leave(pad, 0.3); await wait(1300); await Promise.all([leave(line), leave(help)]); return miss;
   }
 
   async go(label = 'Continue', where = '') {
     const b = h('button', { class: 'go hot', html: `${label} ${ARROW}` });
     if (where) b.style.cssText = where;
-    this.o.append(b); enter(b, 0, 10);
+    this.o.append(b); enter(b, 0, 10); beckon(b); this.idle(b, 'Press to carry on', 12000);
     await new Promise((r) => b.addEventListener('click', r, { once: true }));
     this.audio.click();
     leave(b, 0.25);
@@ -239,10 +243,10 @@ export class UI {
 
   // ------------------------------------------------------------ the bench dock: one segmented control and one action
   dock(label, options, { value = 0, action = null, onChange = () => {}, pickFirst = false } = {}) {
-    const segs = options.map((o, i) => h('button', { class: 'seg hot' + (i === value && !pickFirst ? ' on' : ''), onclick: () => { segs.forEach((s, j) => s.classList.toggle('on', j === i)); this.audio.click(); this.poke(); if (act) act.disabled = false; onChange(i); } }, o));
+    const segs = options.map((o, i) => h('button', { class: 'seg hot' + (i === value && !pickFirst ? ' on' : ''), onclick: () => { segs.forEach((s, j) => s.classList.toggle('on', j === i)); this.audio.click(); this.poke(); if (act) act.disabled = false; onChange(i); if (act) { beckon(act, !act.disabled, 0.3); beckon(segs, act.disabled); } } }, o));
     const act = action ? h('button', { class: 'act hot', disabled: pickFirst || null }, action) : null;
     const el = h('div', { class: 'dock' }, h('span', { class: 'lab' }, label), ...segs, act);
-    this.o.append(el); enter(el, 0, 18);
+    this.o.append(el); enter(el, 0, 18); beckon(segs, true, 1.4);
     const lock = (on) => {
       [...segs, act].forEach((b) => { if (b) { b.disabled = on || (b === act && b.dataset.off === '1'); } });
       el.style.pointerEvents = on ? 'none' : ''; gsap.to(el, { opacity: on ? 0.3 : 1, duration: 0.3, overwrite: 'auto' });
@@ -274,18 +278,19 @@ export class UI {
   }
 
   // ------------------------------------------------------------ idle help: nothing until the student stalls
-  idle(at, words, delay = 9000) {
-    this.unidle();
-    this.idleArgs = [at, words, delay];
-    this.idleT = setTimeout(() => {
-      const p = at.isVector3 ? this.stage.toScreen(at) : at;
-      this.ringEl = h('div', { class: 'ring', style: `left:${p.x}px;top:${p.y}px` });
-      this.nudgeEl = h('div', { class: 'nudge', style: `left:${p.x + 46}px;top:${p.y - 12}px` }, words);
-      this.o.append(this.ringEl, this.nudgeEl); enter(this.ringEl, 0, 0); enter(this.nudgeEl, 0.2, 0);
-    }, delay);
+  // `at`: an element, a 3D point or a stage point. The words come only after a real pause, go at the first touch, and
+  // come back if the student stalls again. They say how to play, never which answer to give.
+  idle(at, words, delay = 8000) {
+    this.unidle(); if (!words) return; const dead = () => at.nodeType && !at.isConnected;
+    const show = () => { if (dead()) return this.unidle(); let p; if (at.nodeType) { const r = at.getBoundingClientRect(), a = this.app.getBoundingClientRect(), k = +this.app.dataset.scale || 1; p = { x: (r.left + r.width / 2 - a.left) / k, y: (r.top - a.top) / k - 12, low: (r.bottom - a.top) / k + 12 }; } else { p = at.isVector3 ? this.stage.toScreen(at) : at; this.ringEl = h('div', { class: 'ring', style: `left:${p.x}px;top:${p.y}px` }); this.o.append(this.ringEl); enter(this.ringEl, 0, 0); p = { x: p.x, y: p.y - 44 }; }
+      this.nudgeEl = h('div', { class: 'nudge', role: 'status', style: `left:${Math.max(200, Math.min(1080, p.x))}px;top:${Math.max(56, p.y)}px` }, h('span', {}, words)); this.o.append(this.nudgeEl);
+      // no room above: go below, so a hint never covers a heading; and never run off the side
+      const s = this.nudgeEl.firstChild, w = s.offsetWidth / 2 + 16; if (p.low && p.y - s.offsetHeight < 60) this.nudgeEl.style.top = `${Math.min(706, p.low + s.offsetHeight)}px`; this.nudgeEl.style.left = `${Math.max(w, Math.min(1280 - w, p.x))}px`; enter(this.nudgeEl, 0, 6); };
+    const arm = (e) => { clearTimeout(this.idleT); leave(this.ringEl, 0.2); leave(this.nudgeEl, 0.2); this.ringEl = this.nudgeEl = null; if (e && dead()) return this.unidle(); this.idleT = setTimeout(show, delay); };
+    addEventListener('pointerdown', arm); addEventListener('keydown', arm); this.idleOff = () => { removeEventListener('pointerdown', arm); removeEventListener('keydown', arm); }; arm();
   }
-  unidle() { clearTimeout(this.idleT); this.idleArgs = null; leave(this.ringEl, 0.2); leave(this.nudgeEl, 0.2); this.ringEl = this.nudgeEl = null; }
-  poke() { if (this.idleArgs) { const a = this.idleArgs; this.unidle(); } }
+  unidle() { clearTimeout(this.idleT); if (this.idleOff) { this.idleOff(); this.idleOff = null; } leave(this.ringEl, 0.2); leave(this.nudgeEl, 0.2); this.ringEl = this.nudgeEl = null; }
+  poke() {}
 
   clear() { [...this.o.children].forEach((c) => { if (c !== this.spotEl) leave(c, 0.3); }); this.pins = []; this.unidle(); }
 }

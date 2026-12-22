@@ -2,32 +2,32 @@
 // one small shader mixes them, so any hour of the night and any lamp setting costs the same as a flat picture.
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { bytes, json } from './bytes.js';
+import { bytes, json, breathe } from './bytes.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 export const LAMP = new THREE.Vector3(0.95, 5.02, -10);
 const C = (h) => new THREE.Color(h);
-const loadImg = (u) => new Promise((r, j) => { const i = new Image(); i.onload = () => r(i); i.onerror = j; i.src = u; });
+const loadImg = (u) => new Promise((r, j) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().then(() => r(i), () => r(i)) : r(i)); i.onerror = j; i.src = u; });
 
 // Three grey images -> one RGB texture (each channel is one light, so nothing bleeds between them).
 async function pack(urls, size) {
   const imgs = await Promise.all(urls.map(loadImg));
   const out = new Uint8Array(size * size * 4).fill(255);
   const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d', { willReadFrequently: true });
-  imgs.forEach((im, k) => { g.drawImage(im, 0, 0, size, size); const d = g.getImageData(0, 0, size, size).data; for (let i = 0, n = size * size; i < n; i++) out[i * 4 + k] = d[i * 4]; });
+  const rows = 256; for (let k = 0; k < 3; k++) { g.drawImage(imgs[k], 0, 0, size, size); for (let y = 0; y < size; y += rows) { const d = g.getImageData(0, y, size, rows).data, o = y * size * 4 + k; for (let i = 0; i < d.length; i += 4) out[o + i] = d[i]; await breathe(); } }
   const t = new THREE.DataTexture(out, size, size); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 // Fine surface grain, made once: R plaster, G ground grit, B wood and cloth.
-function detail(n = 256) {
+async function detail(n = 256) {
   const grid = (f) => { const a = new Float32Array(f * f); for (let i = 0; i < a.length; i++) a[i] = Math.random(); return (x, y) => { const X = x * f, Y = y * f, i = Math.floor(X), j = Math.floor(Y); let u = X - i, v = Y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const q = (a1, b1) => a[((b1 % f + f) % f) * f + ((a1 % f + f) % f)]; return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v; }; };
   const a = [8, 24, 64, 128].map(grid), b = [12, 40, 100, 128].map(grid), w = [grid(96), grid(48)], out = new Uint8Array(n * n * 4).fill(255);
-  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+  for (let j = 0; j < n; j++) { if (j % 48 === 47) await breathe(); for (let i = 0; i < n; i++) {
     const x = i / n, y = j / n, o = (j * n + i) * 4;
     out[o] = 255 * (a[0](x, y) * 0.34 + a[1](x, y) * 0.28 + a[2](x, y) * 0.22 + a[3](x, y) * 0.16);
     const p = b[2](x, y); out[o + 1] = 255 * (b[0](x, y) * 0.25 + b[1](x, y) * 0.25 + (p > 0.68 ? 1 : p * 0.6) * 0.3 + b[3](x, y) * 0.2);
     out[o + 2] = 255 * (w[0](x, y * 0.06) * 0.6 + w[1](x, y * 0.12) * 0.4);
-  }
+  } }
   const t = new THREE.DataTexture(out, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 
@@ -131,16 +131,18 @@ export class World {
   }
   async load(A, step = () => {}) {
     const hi = this.stage.high, sz = hi ? 2048 : 1024;
-    const ai = await loadImg(A.lane_albedo); let src = ai; if (!hi) { src = document.createElement('canvas'); src.width = src.height = 2048; src.getContext('2d').drawImage(ai, 0, 0, 2048, 2048); } const alb = new THREE.Texture(src); alb.colorSpace = THREE.SRGBColorSpace; alb.flipY = false; alb.anisotropy = hi ? 8 : 4; alb.needsUpdate = true; this.u.tAlb.value = alb; step(0.3);
-    this.u.tA.value = await pack([A.lm_bare, A.lm_hood, A.lm_sky], sz); step(0.45);
-    this.u.tB.value = await pack([A.lm_dusk, A.lm_dawn, A.lm_house], 1024); this.u.tA.value.anisotropy = hi ? 8 : 4; step(0.55);
-    this.u.tDet.value = detail(hi ? 512 : 256);
+    // everything is unpacked side by side; `step` counts the parts as they land
+    const part = (p, w) => p.then((v) => { step(w); return v; }), glb = part(bytes(A.lane).then((b) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b, '')), 0.15), tA = part(pack([A.lm_bare, A.lm_hood, A.lm_sky], sz), 0.2), tB = part(pack([A.lm_dusk, A.lm_dawn, A.lm_house], 1024), 0.1), det = part(detail(hi ? 512 : 256), 0.05);
+    const ai = await loadImg(A.lane_albedo); let src = ai; if (!hi) { src = document.createElement('canvas'); src.width = src.height = 2048; src.getContext('2d').drawImage(ai, 0, 0, 2048, 2048); } const alb = new THREE.Texture(src); alb.colorSpace = THREE.SRGBColorSpace; alb.flipY = false; alb.anisotropy = hi ? 8 : 4; alb.needsUpdate = true; this.u.tAlb.value = alb; step(0.15);
+    this.u.tA.value = await tA;
+    this.u.tB.value = await tB; this.u.tA.value.anisotropy = hi ? 8 : 4;
+    this.u.tDet.value = await det;
     const S = await json(A.lane_scale); this.u.uS.value = ['bare', 'hood', 'sky', 'dusk', 'dawn', 'house'].map((k) => S[k]);
-    const gl = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await bytes(A.lane), '');
+    const gl = await glb;
     const mat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: VERT, fragmentShader: FRAG, defines: hi ? { BUMP: 1 } : {}, side: THREE.FrontSide });   // cloth has a separate back; drawing both sides made them flicker
     this.win = new THREE.MeshBasicMaterial({ color: 0xffb35c }); this.bulb = new THREE.MeshBasicMaterial({ color: 0xffe2b0 });
     gl.scene.traverse((o) => { if (!o.isMesh) return; const n = (o.name + (o.parent ? o.parent.name : '') + (o.material.name || '')); o.material = /glow_win/.test(n) ? this.win : /glow_bulb/.test(n) ? this.bulb : mat; o.matrixAutoUpdate = false; });
-    gl.scene.updateMatrixWorld(true); this.stage.scene.add(gl.scene); this.lane = gl.scene; this.foliage(await json(A.leaves)); this.fx(); this.setTime(this.hour); step(0.7);
+    gl.scene.updateMatrixWorld(true); this.stage.scene.add(gl.scene); this.lane = gl.scene; this.foliage(await json(A.leaves)); this.fx(); this.setTime(this.hour);
   }
   // Neem sprays: one drawn leaf card, instanced around the branch tips, lit by the same lamp and sky.
   foliage(ends) {

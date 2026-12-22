@@ -6,10 +6,10 @@ export async function s3(G) {
   const { ui, stage, world, props, audio } = G; G.rows = []; G.cur = { leds: 3, layers: 3, hood: 0 }; benchOn(G, true); props.setKit(G.cur, true); props.clearSheets(); world.setup(G.cur); world.setTime(17.7); world.lamp(true, true);
   stage.cut({ pos: [-0.5, 1.5, -5.2], look: [0.6, 2.2, -10], fov: 46 }); stage.shot(S.kitlow, 3.2, 'power2.inOut'); await wait(1300); await ui.speak('c1');
   stage.shot(S.ldr, 1.4); await wait(700); ui.focus(props.at(-0.0585, 0.018, -0.004), { r: 120, f: 120 }); await ui.speak('c2'); stage.shot(S.batt, 1.4); ui.focus(props.at(-0.112, 0.01, 0.002), { r: 190, f: 130 }); await ui.speak('c3'); ui.unfocus();
-  await ui.speak('c4'); ui.idle({ x: 640, y: 640 }, '', 60000); const k = await switchTest(G, G.cur, { cut: false }); ui.unidle();
-  let v = await ui.verdict('Switch-on test', `${k} sheets of paper make it night`, 'On the lane, that much dark arrives at 6:00 pm.'); await ui.tap(1200); await leave(v); props.clearSheets(); ui.dissolve();
+  await ui.speak('c4'); const k = await switchTest(G, G.cur, { cut: false });
+  let v = await ui.verdict('Switch-on test', `${k} sheets of paper make it night`, 'In our simulated lane, it is that dark at 6:00 pm.'); await ui.tap(1200); await leave(v); props.clearSheets(); ui.dissolve();
   await ui.speak('c5', { auto: 500 }); const line = await pathTest(G, G.cur); ui.dissolve(); const wq = windowTest(G, G.cur); const win = await wq; G.rows.push(row(G.cur, k, line, win));
-  const L = ledger(G); await wait(500); ui.idle({ x: 1092, y: 226 }, 'Energy: nobody knows yet', 3500); await ui.tap(1800); ui.unidle(); await leave(L);
+  const L = ledger(G); await ui.tap(3500, L); await leave(L);
 }
 
 const EFFECT = [{ id: 'on', t: 'When it switches on', icon: IC.sun }, { id: 'path', t: 'How well the path reads', icon: IC.path }, { id: 'win', t: 'What the bedroom sees', icon: IC.win }];
@@ -19,17 +19,30 @@ export async function s4(G) {
   for (let n = 0; n < 5; n++) {
     benchOn(G, true); props.clearSheets(); props.setKit(G.cur, true); world.setup(G.cur); world.setTime(17.7); world.lamp(true, true); stage.shot(S.kitlow, 1.0);
     if (n && !foilTold && !G.rows.some((r) => r.s.hood === 2)) { foilTold = true; await ui.speak('d2'); }
-    let a = ui.ask(`Now fitted: ${C.label(G.cur)}`, 'What will you change?'); const w = await ui.cards([{ t: 'LEDs', d: 'Fit one, two or three.', icon: IC.led }, { t: 'Hood', d: 'None, plain card, or card lined with foil.', icon: IC.hood }, { t: 'Sensor', d: 'Shade it, or turn its small screw.', icon: IC.eye }], 'Change this', 'One change per test'); await leave(a);
+    let a = ui.ask(`Now fitted: ${C.label(G.cur)}`, 'What will you change?'); const w = await ui.cards([{ t: 'LEDs', d: 'One, two or three', icon: IC.led }, { t: 'Hood', d: 'None, card or foil', icon: IC.hood }, { t: 'Sensor', d: 'Shade it, or turn its screw', icon: IC.eye }], 'Change this', 'One change per test', 'Pick the one part you want to test'); await leave(a);
     const key = ['leds', 'hood', 'layers'][w], opts = [['1', '2', '3'], ['None', 'Card', 'Foil'], C.SENSOR][w], v0 = [G.cur.leds - 1, G.cur.hood, G.cur.layers - 1][w]; stage.shot([S.leds, S.leds, S.ldr][w], 1.1); world.lamp(false); world.time(17.0, 0.8, 'sine.inOut'); let nx = { ...G.cur };
-    const D = ui.dock(['LEDs', 'Hood', 'Sensor'][w], opts, { value: v0, action: 'Fit it', onChange: (i) => { nx = { ...G.cur, [key]: w === 1 ? i : i + 1 }; props.setKit(nx); audio.paper(); D.act.disabled = nx[key] === G.cur[key]; } }); D.act.disabled = true; ui.idle({ x: 640, y: 600 }, 'Pick a different setting', 9000); await D.pressed(); ui.unidle(); await D.close();
-    a = ui.ask('Your prediction', `${['Changing the LEDs', 'Changing the hood', 'Changing the sensor'][w]} will mostly change…`); const g = EFFECT[await ui.cards(EFFECT, 'Test it')].id; await leave(a);
+    const D = ui.dock(['LEDs', 'Hood', 'Sensor'][w], opts, { value: v0, action: 'Fit it', onChange: (i) => { nx = { ...G.cur, [key]: w === 1 ? i : i + 1 }; props.setKit(nx); audio.paper(); D.act.disabled = nx[key] === G.cur[key]; } }); D.act.disabled = true; ui.idle(D.el, 'Pick a different setting, then fit it', 8000); await D.pressed(); ui.unidle(); await D.close(); stage.shot(S.kitlow, 1.0);
+    a = ui.ask('Your prediction', `${['Changing the LEDs', 'Changing the hood', 'Changing the sensor'][w]} will mostly change…`); const g = EFFECT[await ui.cards(EFFECT, 'Test it', 'Pick the one you believe', 'What do you think will move? A wrong guess still teaches you')].id; await leave(a);
     const before = G.rows[G.rows.length - 1], k = await switchTest(G, nx, { auto: true, cut: false }); let v = await ui.verdict('Switch-on test', `Comes on after ${k} sheet${k > 1 ? 's' : ''}: ${C.LAYER[k].t}`); await ui.tap(900); await leave(v, 0.25); props.clearSheets();
     ui.dissolve(); const line = await pathTest(G, nx); ui.dissolve(); const win = await windowTest(G, nx); const r = row(nx, k, line, win); G.rows.push(r); G.cur = nx;
-    const L = ledger(G); await ui.tap(1600); await leave(L, 0.3);
+    const L = ledger(G); await ui.tap(3500, L); await leave(L, 0.3);
     const ch = []; if (k !== before.k) ch.push('on'); if (line !== before.line) ch.push('path'); if (win !== before.win) ch.push('win');
-    const say = w === 2 ? ['Only the switch-on time moved.', 'More shade on the sensor means it sees night sooner. Path and window did not care.'] : w === 0 ? [line === before.line ? 'The path line did not move.' : `The path went from line ${before.line} to line ${line}.`, 'Same sensor, so the same switch-on time. More LEDs do not hide the glare, and fewer do not fix it.'] : [win !== before.win ? (win ? 'The hood hid the LEDs from the cot.' : 'Without a hood, the glare is back.') : 'The bedroom view stayed the same.', nx.hood === 2 ? `Foil bounces side light down to the path, so it reads line ${line} with no extra LED. A lampshade does the same for a book.` : nx.hood === 1 ? `Plain card soaks up the side light, so the path now reads line ${line}.` : `The path now reads line ${line}.`];
+    const say = w === 2 ? ['Only the switch-on time moved.', nx.layers < before.k ? 'More shade, so the sensor sees “night” sooner.' : 'The sensor now waits for a darker sky.'] : w === 0 ? [line === before.line ? 'The path line did not move.' : `The path went from line ${before.line} to line ${line}.`, 'Same sensor, so the same switch-on time. The glare did not change either.'] : [win !== before.win ? (win ? 'The hood hid the LEDs from the cot.' : 'Without a hood, the glare is back.') : 'The bedroom view stayed the same.', `The path ${line === before.line ? 'still' : 'now'} reads line ${line}.`];
     v = await ui.verdict(ch.includes(g) ? 'Your prediction held' : ch.length ? 'Not what you predicted' : 'Nothing you predicted changed', say[0], say[1]); await ui.tap(1600); await leave(v);
+    if (w === 1 && nx.hood && !G.hoods) await hoods(G, nx);
     if (n >= 1) { if (n === 4) break; const el = ui.ask(`${G.rows.length} tests on the ledger`, 'Enough evidence to face the council?'); const c = await choice(G, ['Call the council', 'Run one more test']); await leave(el); if (c === 0) break; }
   }
+  if (!G.hoods) await hoods(G, G.cur, !foilTold);   // nobody leaves the bench without seeing what foil does
   props.clearSheets(); benchOn(G, false);
+}
+
+// Card against foil, everything else the same. Going from no hood straight to foil hides the point: the path line does not move.
+// Side by side, foil is always one line better than plain card, with not one LED added.
+async function hoods(G, s, intro = false) {
+  const { ui, stage, world, props, audio } = G; G.hoods = true; const a = { ...s, hood: 1 }, b = { ...s, hood: 2 }, la = C.pathLine(a), lb = C.pathLine(b);
+  ui.dissolve(); benchOn(G, false); props.clearSheets(); props.drawCard(la); props.pcard.visible = true; world.setup(a); world.setTime(29); world.lamp(true, true); audio.night(1); stage.cut(S.path); if (intro) await ui.speak('d2'); await ui.speak('d3');
+  let q = ui.ask('Plain card hood, now fitted', 'What will foil do to the path?'); const g = await ui.cards([{ t: 'Read worse' }, { t: 'Stay the same' }, { t: 'Read better' }], 'Fit the foil', 'Same LEDs, same time', 'Think: where does the sideways light go?'); await leave(q);
+  const tag = (t) => { const e = h('div', { class: 'quote', style: 'top:70px' }, t); ui.o.append(e); enter(e, 0, 0); return e; }; let e = tag(`Plain card: line ${la} is the smallest you can read`); await wait(2300); await leave(e, 0.3);
+  ui.dissolve(1.1); props.drawCard(lb); world.setup(b); audio.paper(); await wait(700); e = tag(`Foil: now line ${lb} is clear`); await wait(2300); await leave(e, 0.3);
+  const v = await ui.verdict(g === 2 ? 'You called it' : 'It reads better', 'Brighter path, no extra LED.', 'Card soaks up the sideways light. Foil bounces it down.'); await ui.tap(1800); await leave(v); ui.dissolve(); props.pcard.visible = false; benchOn(G, true); props.setKit(s, true); world.setup(s); world.setTime(17.7); stage.cut(S.kitlow);
 }

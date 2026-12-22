@@ -16,11 +16,12 @@ export const clock = (h) => { h = ((h % 24) + 24) % 24; let m = Math.round(h * 6
 export const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0$/, ''));
 export const label = (s) => `${s.leds} LED${s.leds > 1 ? 's' : ''}, on at ${LAYER[s.layers].t}, ${HOODNAME[s.hood]}`;
 
+// `card`: the same three facts as need, red and give, cut to one line each for the sealed letter.
 export const PEOPLE = {
-  sushila: { name: 'Sushila-ji', who: '68. Walks this lane at five.', need: 'Three LEDs, bright enough to read line 2 of the path card.', red: 'It must last to 6:30 am, and the path must read at line 3.', give: 'When it switches on in the evening.' },
-  verma: { name: 'The Vermas', who: 'Their baby sleeps facing the pole.', need: 'One LED, switched on as late as possible.', red: 'No LED may be visible from the bedroom window.', give: 'Brightness on the path, if the light is shielded.' },
-  farida: { name: 'Farida', who: 'Her children come home from tuition at 6:15 pm.', need: 'On by 5:30 pm.', red: 'It must be on by 6:00 pm. That is 3 sheets or fewer.', give: 'Brightness.' },
-  kamal: { name: 'Kamal', who: 'Collects the maintenance money.', need: 'On at 6:30 pm, with as few LEDs as possible.', red: 'No more than 50 Wh a night. Batteries wear out.', give: 'The hood. He will pay for the card and foil.' },
+  sushila: { name: 'Sushila-ji', who: '68. Walks this lane at five.', need: 'Three LEDs, bright enough to read line 2 of the path card.', red: 'It must last to 6:30 am, and the path must read at line 3.', give: 'When it switches on in the evening.', card: ['Three LEDs, enough to read path line 2', 'Dark before 6:30 am, or a path worse than line 3', 'The evening switch-on time'] },
+  verma: { name: 'The Vermas', who: 'Their baby sleeps facing the pole.', need: 'One LED, switched on as late as possible.', red: 'No LED may be visible from the bedroom window.', give: 'Brightness on the path, if the light is shielded.', card: ['One LED, on as late as possible', 'Any LED seen from the bedroom', 'Brightness, if the light is shielded'] },
+  farida: { name: 'Farida', who: 'Her children come home from tuition at 6:15 pm.', need: 'On by 5:30 pm.', red: 'It must be on by 6:00 pm. That is 3 sheets or fewer.', give: 'Brightness.', card: ['On by 5:30 pm', 'On later than 6:00 pm', 'Brightness'] },
+  kamal: { name: 'Kamal', who: 'Collects the maintenance money.', need: 'On at 6:30 pm, with as few LEDs as possible.', red: 'No more than 50 Wh a night. Batteries wear out.', give: 'The hood. He will pay for the card and foil.', card: ['On at 6:30 pm, with few LEDs', 'More than 50 Wh a night', 'The hood. He will pay for it'] },
 };
 // Each neighbour's verdict on a setting: 'agree' (need met), 'live' (red line safe), 'no' (red line broken) + why.
 export function verdicts(s) {
@@ -32,3 +33,13 @@ export function verdicts(s) {
     kamal: e > 50 ? ['no', `${fmt(e)} Wh a night. My line is 50.`] : s.leds === 1 || s.layers >= 4 ? ['agree', 'The fund can carry that.'] : ['live', `${fmt(e)} Wh. Exactly what I can carry.`],
   };
 }
+
+// What the ledger says about each red line, for the student to judge: the line itself, and the reading beside it.
+export const evidence = (id, s) => ({
+  sushila: ['Lasts to 6:30 am, and the path reads at line 3 or better', `${lasts(s) ? 'Lasts to 6:30 am' : `Dark at ${clock(diesAt(s))}`}. Path line ${pathLine(s)}.`],
+  verma: ['No LED seen from the bedroom', windowOk(s) ? 'LEDs hidden.' : 'Glare: bare LEDs.'],
+  farida: ['On by 6:00 pm', `On at ${LAYER[s.layers].t}.`],
+  kamal: ['No more than 50 Wh a night', `${fmt(energy(s))} Wh.`],
+}[id]);
+// Who is hardest to convince when you speak for this neighbour. Nobody argues with themselves.
+export const OBJECTOR = { sushila: 'kamal', verma: 'sushila', farida: 'kamal', kamal: 'sushila' };
