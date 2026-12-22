@@ -11,3 +11,9 @@ Only 2 LEDs + 6:00 pm + foil hood meets all four red lines. Path-line readings a
 Put `vo_<id>.mp3` in `src/assets` (ids in `src/vo/lines.js`) and rebuild; they play by themselves.
 ## Tests
 `tools/tests/play.py` plays with real clicks (env FROM, W, H, TOUCH, TIER, LEDS, LAY, HOOD). `tools/tests/look.py` renders fixed views.
+## Smoothness rules (do not undo)
+- One render pass, no post effects, no `backdrop-filter`, no CSS blur, no mask over the canvas: each caused flashes or stalls. Glow is sprites.
+- Never toggle a light's visibility: it rebuilds every material. Set intensity to 0 instead (the kit light lives in the scene for this reason).
+- Change views with `ui.dissolve()`, not a fade to black. Black is only for the opening.
+- `stage.js` renders last in each frame and lowers resolution only after about two seconds of slow frames. Add `-fps` to a scene hash (`#s6-fps`) for a live readout.
+- Assets are unpacked by `core/bytes.js`; do not `fetch` a data: link, hosted pages can refuse it.

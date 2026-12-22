@@ -3,13 +3,11 @@
 // grime and rust in creases, darker occluded corners and a little colour variation from world-space noise.
 import * as THREE from 'three';
 
-const NOISE = `
-  float wh3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-  float wn3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(mix(wh3(i), wh3(i + vec3(1,0,0)), f.x), mix(wh3(i + vec3(0,1,0)), wh3(i + vec3(1,1,0)), f.x), f.y),
-               mix(mix(wh3(i + vec3(0,0,1)), wh3(i + vec3(1,0,1)), f.x), mix(wh3(i + vec3(0,1,1)), wh3(i + vec3(1,1,1)), f.x), f.y), f.z); }
-  float wfbm(vec3 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { s += a * wn3(p); p = p * 2.02 + 3.1; a *= 0.5; } return s; }
-`;
+// Ready-made cloudy noise in a small tile. One lookup replaces four octaves of maths per call.
+const NZ = (() => { const n = 128, d = new Uint8Array(n * n * 4), g = [8, 16, 32, 64].map((f) => { const a = Array.from({ length: f * f }, Math.random); return (x, y) => { const X = x * f / n, Y = y * f / n, i = Math.floor(X), j = Math.floor(Y); let u = X - i, v = Y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const q = (p, r) => a[(r % f) * f + (p % f)]; return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v; }; });
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = g[0](x, y) * 0.5 + g[1](x, y) * 0.25 + g[2](x, y) * 0.125 + g[3](x, y) * 0.0625, o = (y * n + x) * 4; d[o] = d[o + 1] = d[o + 2] = v * 255; d[o + 3] = 255; }
+  const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; })();
+const NOISE = `uniform sampler2D uNz; float wfbm(vec3 p){ return texture2D(uNz, p.xy * 0.125 + p.z * vec2(0.047, 0.083)).r; }`;
 
 // Look of each material name coming from Blender. wear: edge chipping, grime: dirt in creases, rust: how much
 // of that dirt turns orange, scale: noise frequency (per cm), bare: the metal under the paint.
@@ -50,7 +48,7 @@ export function wearMaterial(name, over = {}) {
   const m = L.clearcoat && !wearLow.on ? new THREE.MeshPhysicalMaterial({ ...p, clearcoat: L.clearcoat, clearcoatRoughness: 0.4 }) : new THREE.MeshStandardMaterial(p);   // the cheaper material wherever there is no lacquer
   m.userData.look = L;
   const u = {
-    uWear: { value: L.wear }, uGrime: { value: L.grime }, uRust: { value: L.rust }, uScale: { value: L.scale ?? 3 },
+    uNz: { value: NZ }, uWear: { value: L.wear }, uGrime: { value: L.grime }, uRust: { value: L.rust }, uScale: { value: L.scale ?? 3 },
     uBare: { value: new THREE.Color(L.bare ?? 0x8a8c8e) }, uRustCol: { value: new THREE.Color(0x5a2a12) },
     uGrain: { value: L.grain || 0 }, uGrainDir: { value: new THREE.Vector3(...(L.grainDir || [0, 1, 0])).normalize() },
   };

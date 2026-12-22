@@ -2,6 +2,7 @@
 // who use the lane (always seen from behind). Modelled in Blender, lit live by the lamp, sky and low sun.
 import * as THREE from 'three';
 import gsap from 'gsap';
+import { bytes } from './bytes.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { dress, wearLow } from './wear.js';
@@ -29,7 +30,7 @@ function cloth(col, { border = null, y0 = 0, y1 = 100, check = 0, sway = 1 } = {
 export class Props {
   constructor(stage, world) { this.stage = stage; this.world = world; wearLow.on = !stage.high; }
   async load(url) {
-    const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url); this.src = {};
+    const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(await bytes(url), ''); this.src = {};
     const root = g.scene; root.updateMatrixWorld(true);
     root.children.slice().forEach((n) => { this.src[n.name] = n; });
     const CL = { shawl: cloth('#7a2b33', { border: '#c9983e', y0: 58, y1: 125 }), saree: cloth('#cfc8b8', { border: '#7a2b33', y0: 4, y1: 78, sway: 1.4 }), sweater: cloth('#27456f', { check: 1, sway: 0 }), sweater2: cloth('#7a2436', { check: 1, sway: 0 }), trouser: cloth('#4a4d55', { sway: 0 }), cap: cloth('#c4472f', { check: 0, sway: 0 }), cap2: cloth('#d8a233', { sway: 0 }), bag: cloth('#2f7d74', { sway: 0 }), bag2: cloth('#b8542e', { sway: 0 }) }; this.cl = CL;
@@ -74,15 +75,15 @@ export class Props {
     const sq = cv(256, 256, (c) => { c.fillStyle = '#e8d6ae'; c.beginPath(); c.arc(128, 128, 126, 0, 7); c.fill(); c.strokeStyle = '#a5502c'; c.lineWidth = 13; c.lineJoin = 'round'; c.beginPath(); for (let i = 0; i < 7; i++) { const y = 52 + i * 25; c.lineTo(i % 2 ? 58 : 198, y); c.lineTo(i % 2 ? 58 : 198, y + 25); } c.stroke(); });
     const lf = new THREE.Mesh(new THREE.CircleGeometry(0.0042, 32), new THREE.MeshStandardMaterial({ map: sq, roughness: 0.2 })); lf.rotation.x = -Math.PI / 2; lf.position.set(-0.0585, 0.02015, -0.004); K.add(lf);
     this.LDR = new THREE.Vector3(-0.0585, 0.024, -0.004); this.kitLeds = [32, 46, 60].map((x) => { const g = new THREE.Group(); g.position.set(x * S, 0, -0.004); K.add(g); this.part('k_led', g, S, [0, 0.0205, 0]); const legs = new THREE.Group(); [-1.27, 1.27].forEach((d) => { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.0003, 0.0003, 0.014, 6), new THREE.MeshStandardMaterial({ color: 0xb9bec2, metalness: 0.9, roughness: 0.3 })); l.position.set(d * S, 0.014, 0); legs.add(l); }); g.add(legs);
-      const core = new THREE.Mesh(new THREE.SphereGeometry(0.0013, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); core.position.y = 0.0228; g.add(core); const hal = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.world.dot, color: 0xfff0d6, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); hal.position.y = 0.024; hal.scale.setScalar(0.05); g.add(hal); return { g, core, hal, on: true }; });
-    this.kl = new THREE.PointLight(0xfff0d6, 0, 0.6, 1.6); this.kl.position.set(0.046, 0.045, 0.004); K.add(this.kl);
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.0013, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff })); core.position.y = 0.0228; g.add(core); const hal = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.world.dot, color: 0xfff0d6, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); hal.position.y = 0.024; hal.material.color.multiplyScalar(2.4); hal.scale.setScalar(0.062); g.add(hal); return { g, core, hal, on: true }; });
+    this.kl = new THREE.PointLight(0xfff0d6, 0, 0.6, 1.6); this.kl.position.set(TABLE.x + 0.02 + 0.046, TOP + 0.045, TABLE.z + 0.02 + 0.004); this.stage.scene.add(this.kl);
     this.kh = new THREE.Group(); this.kh.position.set(0.046, 0.009, -0.004); K.add(this.kh); this.part('k_hood', this.kh, S); this.kfoil = this.part('k_foil', this.kh, S);
     // tracing paper: test sheets drop on; shades stay on
     const pm = (this.paperM = new THREE.MeshStandardMaterial({ color: 0xf4f1e6, roughness: 0.8, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false })); this.sheets = []; this.mkSheet = () => { const g = new THREE.PlaneGeometry(0.021, 0.021, 6, 6); const p = g.attributes.position; const a = Math.random() * 6; for (let i = 0; i < p.count; i++) p.setZ(i, 0.0005 * Math.sin(p.getX(i) * 260 + a) + 0.0004 * Math.cos(p.getY(i) * 220 + a)); g.computeVertexNormals(); const m = new THREE.Mesh(g, pm); m.rotation.set(-Math.PI / 2, 0, (Math.random() - 0.5) * 0.5); m.renderOrder = 5; K.add(m); return m; };
     this.shades = [0, 1].map((i) => { const m = this.mkSheet(); m.material = pm.clone(); m.material.color.set('#e2c078'); m.position.set(this.LDR.x, 0.0237 + i * 0.0006, this.LDR.z); m.scale.setScalar(0.78); m.visible = false; return m; });
     this.setKit({ leds: 3, layers: 3, hood: 0 }, true); this.bench.visible = false;
   }
-  kitGlow(b, s) { this.kitLeds.forEach((l, i) => { const on = i < s.leds ? b : 0; l.core.material.color.set('#fff6e4').multiplyScalar(0.5 + 7 * on); l.hal.material.opacity = on * (s.hood ? 0.45 : 0.95); }); this.kl.intensity = b * s.leds * (s.hood ? 0.0011 : 0.0014) * [1, 0.83, 1.35][s.hood]; }
+  kitGlow(b, s) { this.kitLeds.forEach((l, i) => { const on = i < s.leds ? b : 0; l.core.material.color.set('#fff6e4').multiplyScalar(0.5 + 7 * on); l.hal.material.opacity = on * (s.hood ? 0.45 : 0.95); }); this.kl.intensity = (this.bench.visible ? 1 : 0) * b * s.leds * (s.hood ? 0.0011 : 0.0014) * [1, 0.83, 1.35][s.hood]; }
   setKit(s, quick = false) {
     const d = quick ? 0 : 0.6; this.kitLeds.forEach((l, i) => { const on = i < s.leds; if (on === l.on && !quick) return; l.on = on; if (quick) { l.g.position.y = on ? 0 : 0.2; l.g.visible = on; } else { l.g.visible = true; gsap.to(l.g.position, { y: on ? 0 : 0.09, duration: d, ease: on ? 'bounce.out' : 'power2.in', onComplete: () => { l.g.visible = on; } }); } });
     const hv = s.hood > 0; if (hv) this.kh.visible = true; this.kfoil.visible = s.hood === 2; gsap.to(this.kh.position, { y: hv ? 0.009 : 0.14, duration: d, ease: hv ? 'power3.out' : 'power2.in', onComplete: () => { this.kh.visible = hv; } }); if (quick) { this.kh.position.y = hv ? 0.009 : 0.14; this.kh.visible = hv; }

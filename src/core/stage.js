@@ -1,203 +1,54 @@
-// One renderer, one scene, render on demand. The camera glides between named shots.
+// One renderer, one pass, one steady frame loop. No post effects: glow is drawn as sprites, so there is nothing
+// between the scene and the screen that can smear, flash or stall.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import gsap from 'gsap';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 export function detectTier() {
-  const q = new URLSearchParams(location.search).get('tier');
-  if (q) return q;
-  const mem = navigator.deviceMemory || 4;
-  const cores = navigator.hardwareConcurrency || 4;
-  return mem <= 4 || cores <= 4 ? 'low' : 'high';
+  const q = new URLSearchParams(location.search).get('tier'); if (q) return q;
+  const mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8, touch = matchMedia('(pointer: coarse)').matches, ios = /iPhone|iPad|Mac/.test(navigator.platform || '');
+  return mem < 4 || cores < 4 || (touch && !ios && mem <= 6) ? 'low' : 'high';     // unknown (Safari) counts as capable; the loop below corrects it
 }
 
 export class Stage {
   constructor(host) {
-    this.tier = detectTier();
-    this.high = this.tier === 'high';
-    this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const r = (this.renderer = new THREE.WebGLRenderer({ antialias: this.high, powerPreference: 'high-performance' }));
-    r.setPixelRatio(Math.min(devicePixelRatio, this.high ? 1.5 : 1));
-    r.outputColorSpace = THREE.SRGBColorSpace;
-    r.toneMapping = THREE.ACESFilmicToneMapping;
-    r.toneMappingExposure = 1.12;
-    host.appendChild(r.domElement);
-
-    this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.03, 400);
-    this.target = new THREE.Vector3();
-    this.camera.position.set(0, 30, 90);
-
-    // Workshop light: a warm bulb key from the front-left, a cool monsoon rim from behind, a low fill.
-    // Night mill light for the live (unbaked) props: furnace-orange key from the back, cool tube light from above.
-    this.hemi = new THREE.HemisphereLight(0x8fa4d0, 0x24160e, 1);
-    this.scene.add(this.hemi);
-    const key = (this.key = new THREE.DirectionalLight(0xffffff, 0));
-    key.position.set(-6, 4, 7);
-    this.scene.add(key);
-    // Reflections on every tier: the arm's metal reads as metal only with something to reflect.
-    const pm = new THREE.PMREMGenerator(r);
-    this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.3;
-    pm.dispose();
-    // Glow on LEDs, sparks and hot metal: capable devices only.
-    if (this.high) {
-      this.composer = new EffectComposer(r);
-      this.composer.addPass(new RenderPass(this.scene, this.camera));
-      this.bloom = new UnrealBloomPass(new THREE.Vector2(1280, 720), 0.42, 0.55, 1.05);
-      this.composer.addPass(this.bloom);
-      this.composer.addPass(new OutputPass());
-    }
-
-    this.dirty = true;
-    this.live = 0; // continuous animations holding the loop open
-    this.parallax = { x: 0, y: 0, on: false, amount: 0.02 };
-    this.minFrame = this.high ? 0 : 1000 / 30;
-    this.last = 0;
-    gsap.ticker.add(() => this.tick());
+    this.tier = detectTier(); this.high = this.tier === 'high'; this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const r = (this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, stencil: false, powerPreference: 'high-performance' }));
+    r.setClearColor(0x0a1020, 1); r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15; host.appendChild(r.domElement);
+    this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.04, 320); this.target = new THREE.Vector3();
+    this.hemi = new THREE.HemisphereLight(0x8fa4d0, 0x24160e, 1); this.key = new THREE.DirectionalLight(0xffffff, 0); this.key.position.set(-6, 4, 7); this.scene.add(this.hemi, this.key);
+    const pm = new THREE.PMREMGenerator(r); this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.scene.environmentIntensity = 0.3; pm.dispose();
+    this.scale = 1; this.cap = this.high ? 1.5 : 1; this.skip = 1; this.n = 0; this.dts = []; this.tried = 0; this.fps = 0; this.slow = this.fast = 0; this.calm = 120; this.queued = false; this.ready = false;
+    // Render after every other listener has moved its things this frame (a microtask runs once the ticker is done),
+    // so the camera and the person it follows are always from the same moment.
+    const go = () => { this.queued = false; this.tick(); }; gsap.ticker.add(() => { if (!this.queued) { this.queued = true; Promise.resolve().then(go); } });
     addEventListener('resize', () => this.resize());
-    addEventListener('pointermove', (e) => {
-      if (!this.parallax.on || this.reduced) return;
-      this.parallax.x = (e.clientX / innerWidth - 0.5) * 2;
-      this.parallax.y = (e.clientY / innerHeight - 0.5) * 2;
-      this.invalidate();
-    });
-    this.resize();
   }
+  // The stage is a 1280x720 box; dpr is what the screen shows of it, then the adaptive scale.
+  resize(fit = this.fit || 1) {
+    this.fit = fit; const want = Math.min(Math.max(devicePixelRatio * fit, this.high ? 1 : 0.8), this.cap) * this.scale, r = this.renderer; r.setPixelRatio(Math.max(0.5, want)); r.setSize(1280, 720, false); this.camera.aspect = 16 / 9; this.camera.updateProjectionMatrix(); if (this.ready) this.draw();
+  }
+  invalidate() {} hold() {}
+  // Smoothness first: only when frames stay long for about two seconds does the resolution drop a step. It climbs back
+  // when there is room, and if dropping never helps (a battery saver, say) it returns to full sharpness and stays there.
+  adapt(dt) {
+    if (document.hidden || dt > 150) { this.dts.length = 0; this.slow = this.fast = 0; this.calm = 90; return; } if (this.calm > 0) { this.calm--; return; }
+    this.dts.push(dt); if (this.dts.length < 60) return; const m = this.dts.slice().sort((a, b) => a - b)[30]; this.dts.length = 0; this.fps = Math.round(1000 / m); if (this.locked) return;
+    if (m > 21) { this.fast = 0; if (++this.slow < 2) return; this.slow = 0; if (!this.first) this.first = m;
+      if (this.steps >= 3 && m > this.first * 0.92) { this.scale = 1; this.locked = true; if (m > 24) this.skip = 2; this.resize(); return; }
+      if (this.scale > 0.6) { if (this.climbed) this.top = this.scale * 0.85; this.scale *= 0.85; this.steps = (this.steps || 0) + 1; this.calm = 30; this.resize(); } else { this.locked = true; if (m > 24) this.skip = 2; }
+    } else { this.slow = 0; if (this.scale < (this.top || 1) - 0.01 && ++this.fast >= 5) { this.fast = 0; this.climbed = true; this.scale = Math.min(this.top || 1, this.scale / 0.85); this.calm = 30; this.resize(); } }
+  }
+  tick() { const now = performance.now(), dt = now - (this.last || now); this.last = now; if (!this.ready) return; this.adapt(dt); if (this.n++ % this.skip) return; this.draw(); }
+  draw() { this.camera.lookAt(this.target); this.renderer.render(this.scene, this.camera); }
+  // A still of the current frame, for dissolves. Drawn and copied in the same task, so it is never blank.
+  snap(ctx) { this.draw(); ctx.drawImage(this.renderer.domElement, 0, 0, ctx.canvas.width, ctx.canvas.height); }
 
-  resize() {
-    const host = this.renderer.domElement.parentElement;
-    const w = host.clientWidth, h = host.clientHeight;
-    this.renderer.setSize(w, h, false);
-    if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); }
-    this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
-    this.invalidate();
+  shot(s, dur = 1.6, ease = 'power2.inOut') {
+    const c = this.camera; if (this.reduced) dur = Math.min(dur, 0.4); gsap.killTweensOf([c.position, this.target, c]); const tl = gsap.timeline();
+    if (s.pos) tl.to(c.position, { x: s.pos[0], y: s.pos[1], z: s.pos[2], duration: dur, ease }, 0); if (s.look) tl.to(this.target, { x: s.look[0], y: s.look[1], z: s.look[2], duration: dur, ease }, 0);
+    if (s.fov) tl.to(c, { fov: s.fov, duration: dur, ease, onUpdate: () => c.updateProjectionMatrix() }, 0); return tl;
   }
-
-  invalidate() { this.dirty = true; }
-  // Camera shake in world units, fading out over dur seconds (skipped under reduced motion).
-  shake(amount = 0.6, dur = 0.45) {
-    if (this.reduced) return;
-    this.shakeAmt = amount;
-    gsap.to(this, { shakeAmt: 0, duration: dur, ease: 'power2.out', onUpdate: () => this.invalidate() });
-  }
-  hold() { this.live++; }
-  release() { this.live = Math.max(0, this.live - 1); this.invalidate(); }
-
-  // Adaptive quality: if frames run slow for a couple of seconds, step down (bloom off, fewer pixels, 30 fps).
-  adapt(now) {
-    const dt = now - (this.last || now);
-    if (dt <= 0 || dt > 250) return;
-    this.ft = this.ft ? this.ft * 0.95 + dt * 0.05 : dt;
-    this.slow = this.ft > 42 ? (this.slow || 0) + 1 : 0;
-    if (this.slow < 60 || (this.step || 0) >= 3) return;
-    this.slow = 0; this.step = (this.step || 0) + 1; this.ft = 0;
-    const r = this.renderer;
-    if (this.step === 1 && this.composer) { this.composer = null; }
-    else if (this.step <= 2) { r.setPixelRatio(Math.max(0.75, r.getPixelRatio() * 0.75)); this.resize && this.resize(); }
-    else this.minFrame = 1000 / 30;
-    console.info('quality step', this.step);
-  }
-
-  tick() {
-    const now = performance.now();
-    const animating = gsap.globalTimeline.getChildren(true, true, false).some((t) => t.isActive());
-    if (!(this.dirty || this.live || animating)) return;
-    if (this.minFrame && now - this.last < this.minFrame) return;
-    this.adapt(now);
-    this.last = now;
-    this.dirty = false;
-    const c = this.camera;
-    const sk = this.shakeAmt || 0;
-    const px = (this.parallax.on ? this.parallax.x * this.parallax.amount : 0) + (Math.random() - 0.5) * sk;
-    const py = (this.parallax.on ? -this.parallax.y * this.parallax.amount * 0.5 : 0) + (Math.random() - 0.5) * sk;
-    c.position.x += px; c.position.y += py;
-    c.lookAt(this.target);
-    if (this.composer) this.composer.render(); else this.renderer.render(this.scene, c);
-    c.position.x -= px; c.position.y -= py;
-  }
-
-  // shot: { pos:[x,y,z], look:[x,y,z], fov }
-  shot(s, dur = 1.6, ease = 'power3.inOut') {
-    const c = this.camera;
-    if (this.reduced) dur = Math.min(dur, 0.4);
-    const tl = gsap.timeline({ onUpdate: () => { c.updateProjectionMatrix(); this.invalidate(); } });
-    if (s.pos) tl.to(c.position, { x: s.pos[0], y: s.pos[1], z: s.pos[2], duration: dur, ease }, 0);
-    if (s.look) tl.to(this.target, { x: s.look[0], y: s.look[1], z: s.look[2], duration: dur, ease }, 0);
-    if (s.fov) tl.to(c, { fov: s.fov, duration: dur, ease }, 0);
-    return tl;
-  }
-  cut(s) {
-    const c = this.camera;
-    if (s.pos) c.position.set(...s.pos);
-    if (s.look) this.target.set(...s.look);
-    if (s.fov) { c.fov = s.fov; c.updateProjectionMatrix(); }
-    this.invalidate();
-  }
-  // World point → CSS pixels inside the stage element.
-  toScreen(v) {
-    const p = v.clone().project(this.camera);
-    const el = this.renderer.domElement;
-    return { x: (p.x * 0.5 + 0.5) * el.clientWidth, y: (-p.y * 0.5 + 0.5) * el.clientHeight };
-  }
-  pick(ev, objects) {
-    const el = this.renderer.domElement.getBoundingClientRect();
-    const ndc = new THREE.Vector2(((ev.clientX - el.left) / el.width) * 2 - 1, -((ev.clientY - el.top) / el.height) * 2 + 1);
-    const ray = new THREE.Raycaster();
-    ray.setFromCamera(ndc, this.camera);
-    return ray.intersectObjects(objects, true)[0];
-  }
-}
-
-// A picture card standing in the 3D scene (2.5D): plates, dioramas, people.
-const loader = new THREE.TextureLoader();
-const texCache = new Map();
-export function tex(url, stage) {
-  if (!texCache.has(url)) {
-    const t = loader.load(url, () => stage && stage.invalidate());
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 4;
-    texCache.set(url, t);
-  }
-  return texCache.get(url);
-}
-export function card(url, stage, { w = 10, h, aspect, x = 0, y = 0, z = 0, lit = false, opacity = 1, anchor = 'bottom' } = {}) {
-  const t = tex(url, stage);
-  const H = h ?? w / (aspect || 1);
-  const g = new THREE.PlaneGeometry(w, H);
-  if (anchor === 'bottom') g.translate(0, H / 2, 0);
-  const m = lit
-    ? new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.9, alphaTest: 0.02, opacity })
-    : new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.02, opacity, toneMapped: false });
-  const mesh = new THREE.Mesh(g, m);
-  mesh.position.set(x, y, z);
-  // Keep the picture's own proportions once it has loaded.
-  const fix = () => { if (t.image && t.image.width) { mesh.scale.x = (t.image.width / t.image.height) * H / w; stage && stage.invalidate(); } };
-  if (t.image && t.image.width) fix(); else { const iv = setInterval(() => { if (t.image && t.image.width) { clearInterval(iv); fix(); } }, 100); }
-  return mesh;
-}
-
-// Soft contact shadow, drawn once to a small canvas: no shadow maps needed.
-let shadowTex;
-export function contactShadow(w = 20, d = 8, opacity = 0.35) {
-  if (!shadowTex) {
-    const c = document.createElement('canvas');
-    c.width = c.height = 128;
-    const g = c.getContext('2d');
-    const grd = g.createRadialGradient(64, 64, 4, 64, 64, 62);
-    grd.addColorStop(0, 'rgba(20,22,45,0.9)');
-    grd.addColorStop(1, 'rgba(20,22,45,0)');
-    g.fillStyle = grd;
-    g.fillRect(0, 0, 128, 128);
-    shadowTex = new THREE.CanvasTexture(c);
-  }
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, opacity, depthWrite: false }));
-  m.rotation.x = -Math.PI / 2;
-  m.position.y = 0.02;
-  return m;
+  cut(s) { const c = this.camera; gsap.killTweensOf([c.position, this.target, c]); if (s.pos) c.position.set(...s.pos); if (s.look) this.target.set(...s.look); if (s.fov) { c.fov = s.fov; c.updateProjectionMatrix(); } c.lookAt(this.target); c.updateMatrixWorld(); }
+  toScreen(v) { const p = v.clone().project(this.camera); return { x: (p.x * 0.5 + 0.5) * 1280, y: (-p.y * 0.5 + 0.5) * 720 }; }
 }

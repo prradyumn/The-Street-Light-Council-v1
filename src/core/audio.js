@@ -1,3 +1,4 @@
+import { bytes } from './bytes.js';
 // Every sound is synthesised live with Web Audio: zero bytes of audio files.
 // Sound stays off until the student taps "Sound on" (brief); captions carry every cue.
 export class Audio {
@@ -107,7 +108,7 @@ export class Audio {
     const c = this.ensure();
     this.vbuf = this.vbuf || {};
     if (!this.vbuf[url]) {
-      try { const ab = await (await fetch(url)).arrayBuffer(); this.vbuf[url] = await c.decodeAudioData(ab); } catch (e) { return null; }
+      try { const ab = await bytes(url); this.vbuf[url] = await c.decodeAudioData(ab); } catch (e) { return null; }
     }
     if (this.curVoice) this.curVoice.stop();
     const src = c.createBufferSource(); src.buffer = this.vbuf[url];

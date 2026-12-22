@@ -26,7 +26,7 @@ export const HOUR = [15.5, 16.75, 17.5, 18, 18.5, 19];
 export function choice(G, labels, alt = 1) {
   const { ui } = G; return new Promise((res) => { const row = h('div', { class: 'row' }, ...labels.map((l, i) => h('button', { class: 'go hot' + (i >= alt ? ' alt' : ''), html: l + (i < alt ? ' ' + ARROW : ''), onclick: () => { if (row.dataset.d) return; row.dataset.d = 1; ui.audio.click(); leave(row, 0.25); res(i); } }))); ui.o.append(row); enter(row, 0, 10); });
 }
-export function benchOn(G, on) { G.world.amb = 1; G.props.bench.visible = on; G.props.pcard.visible = false; }
+export function benchOn(G, on) { G.world.amb = G.world.dazzle = 1; G.props.bench.visible = on; G.props.pcard.visible = false; }
 
 // Dusk, made with paper. The student drops the sheets; the sky over the lane darkens with each one.
 export async function switchTest(G, s, { auto = false, cut = true } = {}) {
@@ -51,10 +51,10 @@ export async function pathTest(G, s, { first = false } = {}) {
 }
 // The Vermas' bedroom, looking out over the cot.
 export async function windowTest(G, s) {
-  const { ui, stage, world, props, audio } = G; benchOn(G, false); world.amb = 5; world.setup(s); world.setTime(21); world.lamp(true, true); audio.night(0.5);
+  const { ui, stage, world, props, audio } = G; benchOn(G, false); world.amb = 1.3; world.dazzle = 2.1; world.setup(s); world.setTime(21); world.lamp(true, true); audio.night(0.5);
   stage.cut({ ...S.room, pos: [-5.4, 4.0, -9.4] }); await stage.shot(S.room, 1.8, 'power2.out'); const el = ui.ask('The Vermas’ bedroom', 'Can you see a bare LED from the cot?'); const truth = !C.windowOk(s);
   for (;;) { const a = await choice(G, ['Yes, it glares', 'No, it is hidden'], 2); if ((a === 0) === truth) break; const q = el.querySelector('.q'); q.textContent = truth ? 'Look up at the lamp head. Is anything covering the LEDs?' : 'Look again. You see lit walls, but can you see an LED?'; enter(q, 0, 4); }
-  leave(el, 0.3); audio.good(); setTimeout(() => { world.amb = 1; }, 0); return !truth;
+  leave(el, 0.3); audio.good();  return !truth;
 }
 export const row = (s, k, line, win) => ({ s: { ...s }, k, line, win, e: C.energy(s) });
 export const same = (a, b) => a.leds === b.leds && a.layers === b.layers && a.hood === b.hood;
@@ -70,7 +70,7 @@ export function ledger(G, { energy = false, title = 'Council ledger', hi = true 
 // Clock and battery, only while a night is running.
 export function hud(G, wh = C.LIMIT) {
   const t = h('div', { class: 't' }), i = h('i'), w = h('div', { class: 'w' }); const el = h('div', { class: 'clock' }, t, h('div', { class: 'b' }, i), w); G.ui.o.append(el); enter(el, 0, 0);
-  return { el, set: (hr, left) => { t.textContent = C.clock(Math.round(hr * 12) / 12); i.style.width = `${Math.max(0, left / wh) * 100}%`; i.style.background = left > 14 ? 'var(--good)' : 'var(--bad)'; w.textContent = `${Math.max(0, left).toFixed(0)} of ${wh} Wh left`; }, close: () => leave(el) };
+  return { el, set: (hr, left) => { const q = Math.round(hr * 12), k = q + '|' + Math.round(left * 2); if (k === el._k) return; el._k = k; t.textContent = C.clock(q / 12); i.style.width = `${Math.max(0, left / wh) * 100}%`; i.style.background = left > 14 ? 'var(--good)' : 'var(--bad)'; w.textContent = `${Math.max(0, left).toFixed(0)} of ${wh} Wh left`; }, close: () => leave(el) };
 }
 // Let the night run from hour a to b with setting s: the lamp obeys the sensor, the battery and the dawn.
 export function night(G, s, a, b, dur, H, { ease = 'none', onHour = () => {} } = {}) {

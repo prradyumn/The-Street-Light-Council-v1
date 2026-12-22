@@ -4,24 +4,25 @@
 @font-face { font-family: 'Mukta'; font-weight: 800; src: url('../node_modules/@fontsource/mukta/files/mukta-latin-800-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Caveat'; font-weight: 600; src: url('../node_modules/@fontsource/caveat/files/caveat-latin-600-normal.woff2') format('woff2'); }
 /* The Street Light Council. Night-blue glass for the lane, ruled paper for the council's own records. */
-:root { --bg: #0b1220; --ink: #f7f1e3; --muted: #aeb6c6; --go: #ffb52e; --goink: #241603; --good: #86d69a; --bad: #ff8d78; --glass: rgba(11,18,32,.74); --line: rgba(247,241,227,.16); --paper: #efe5cd; --pen: #2a2350; --brown: #3a2c1c; --rule: rgba(70,90,150,.22); --ease: cubic-bezier(.2,.8,.2,1); }
+:root { --bg: #0b1220; --ink: #f7f1e3; --muted: #aeb6c6; --go: #ffb52e; --goink: #241603; --good: #86d69a; --bad: #ff8d78; --glass: rgba(13,21,38,.88); --line: rgba(247,241,227,.16); --paper: #efe5cd; --pen: #2a2350; --brown: #3a2c1c; --rule: rgba(70,90,150,.22); --ease: cubic-bezier(.2,.8,.2,1); }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: #04070d; overflow: hidden; }
 body { font-family: Mukta, system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 button { font-family: inherit; cursor: pointer; color: inherit; touch-action: manipulation; }
 button:focus-visible, textarea:focus-visible { outline: 3px solid var(--go); outline-offset: 3px; }
 #app { position: fixed; left: 0; top: 0; width: 1280px; height: 720px; overflow: hidden; background: #000; transform-origin: 0 0; }
-#gl { position: absolute; inset: 0; } #gl canvas { width: 100% !important; height: 100% !important; display: block; }
+#gl { position: absolute; inset: 0; } #gl canvas { width: 1280px; height: 720px; display: block; }
 #vign { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 48%, transparent 58%, rgba(2,5,12,.5) 100%); }
 #grain { display: none; }
 #overlay { position: absolute; inset: 0; pointer-events: none; } #overlay > * { pointer-events: none; } #overlay .hot { pointer-events: auto; }
 .bar { position: absolute; left: 0; right: 0; height: 0; background: #000; z-index: 30; pointer-events: none; } .bar.t { top: 0 } .bar.b { bottom: 0 }
 #black { position: absolute; inset: 0; background: #000; z-index: 40; opacity: 1; pointer-events: none; }
-#spot { position: absolute; inset: 0; z-index: 5; opacity: 0; background: rgba(4,8,18,.62); -webkit-mask-image: radial-gradient(circle at var(--x,50%) var(--y,50%), transparent var(--r,120px), #000 calc(var(--r,120px) + var(--f,90px))); mask-image: radial-gradient(circle at var(--x,50%) var(--y,50%), transparent var(--r,120px), #000 calc(var(--r,120px) + var(--f,90px))); }
-#spot.blur { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+#spot { position: absolute; inset: 0; z-index: 5; opacity: 0; background: radial-gradient(circle at var(--x,640px) var(--y,360px), rgba(4,8,18,0) var(--r,120px), rgba(4,8,18,.7) calc(var(--r,120px) + var(--f,90px))); }
+#snap { position: absolute; inset: 0; width: 1280px; height: 720px; display: none; pointer-events: none; }
 /* title */
 .title { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; z-index: 35; pointer-events: none; }
 .title .k { font: 600 17px Mukta; color: var(--go); } .title .h { font: 400 82px/1 Rozha; margin-top: 8px; text-shadow: 0 4px 40px rgba(0,0,0,.6); } .title .s { font: 400 20px Mukta; color: var(--ink); opacity: .85; margin-top: 16px; }
+.title::before { content: ''; position: absolute; left: 15%; right: 15%; top: -90px; bottom: -90px; z-index: -1; background: radial-gradient(ellipse at 50% 50%, rgba(4,8,18,.72), rgba(4,8,18,0) 70%); }
 .title span { display: inline-block; }
 .stamp { position: absolute; left: 56px; top: 44px; z-index: 35; pointer-events: none; font: 600 22px Mukta; text-shadow: 0 2px 14px #000; } .stamp small { display: block; font: 400 17px Mukta; color: var(--muted); }
 /* speech */
@@ -34,7 +35,7 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid var(--go); out
 .ask, .verdict { position: absolute; left: 0; right: 0; top: 62px; text-align: center; z-index: 20; } .ask .k, .verdict .k { font: 600 18px Mukta; color: var(--go); }
 .ask .q, .verdict .t { font: 800 36px/1.18 Mukta; margin: 4px auto 0; max-width: 900px; text-wrap: balance; text-shadow: 0 2px 20px rgba(0,0,0,.8); } .verdict .t { font-size: 32px; } .verdict .d, .ask .d { font: 400 20px/1.4 Mukta; color: var(--ink); opacity: .86; margin: 8px auto 0; max-width: 760px; }
 .cards { position: absolute; left: 0; right: 0; top: 246px; display: flex; justify-content: center; gap: 18px; z-index: 20; }
-.qcard { width: 286px; min-height: 206px; border-radius: 14px; background: var(--glass); border: 1.5px solid var(--line); padding: 22px; text-align: left; display: flex; flex-direction: column; align-items: flex-start; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); transition: transform .3s var(--ease), border-color .2s, background .2s, opacity .3s; }
+.qcard { width: 286px; min-height: 206px; border-radius: 14px; background: var(--glass); border: 1.5px solid var(--line); padding: 22px; text-align: left; display: flex; flex-direction: column; align-items: flex-start; transition: transform .3s var(--ease), border-color .2s, background .2s, opacity .3s; }
 .qcard .top { display: flex; align-items: center; width: 100%; } .qcard .ic { color: var(--go); width: 48px; height: 48px; } .qcard .ic:empty { display: none; } .qcard .ic svg { width: 48px; height: 48px; } .qcard kbd { margin-left: auto; font: 600 15px Mukta; color: var(--muted); } .qcard .tick { display: none; width: 30px; height: 30px; border-radius: 50%; background: var(--go); color: var(--goink); place-items: center; margin-left: auto; } .qcard .tick svg { width: 18px; }
 .qcard .t { font: 800 25px/1.2 Mukta; margin-top: 14px; } .qcard .d { font: 400 18px/1.36 Mukta; color: var(--muted); margin-top: 6px; }
 .qcard:hover { transform: translateY(-4px); border-color: rgba(255,181,46,.6); } .qcard.sel { border-color: var(--go); background: rgba(58,40,10,.86); transform: translateY(-6px); } .qcard.sel .tick { display: grid; } .qcard.sel kbd { display: none; } .qcard.dim { opacity: .55; }
@@ -44,7 +45,7 @@ button:focus-visible, textarea:focus-visible { outline: 3px solid var(--go); out
 .go.alt { background: var(--glass); color: var(--ink); border: 1.5px solid var(--line); }
 .row { position: absolute; left: 0; right: 0; bottom: 48px; display: flex; justify-content: center; gap: 14px; z-index: 22; } .row .go { position: static; transform: none; }
 /* dock */
-.dock { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 22; display: flex; align-items: center; gap: 6px; padding: 8px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); white-space: nowrap; } .dock .lab { font: 600 18px Mukta; color: var(--muted); padding: 0 10px 0 14px; }
+.dock { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); z-index: 22; display: flex; align-items: center; gap: 6px; padding: 8px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line); white-space: nowrap; } .dock .lab { font: 600 18px Mukta; color: var(--muted); padding: 0 10px 0 14px; }
 .seg { height: 50px; padding: 0 18px; border-radius: 10px; border: 0; background: transparent; font: 600 19px Mukta; color: var(--ink); } .seg:hover { background: rgba(247,241,227,.09); } .seg.on { background: var(--ink); color: var(--bg); } .dock .act { height: 50px; padding: 0 24px; border-radius: 10px; border: 0; background: var(--go); color: var(--goink); font: 800 19px Mukta; margin-left: 6px; } .dock .act[disabled] { background: #5a5344; color: #cfc6b0; pointer-events: none; }
 /* readouts */
 .read { position: absolute; z-index: 15; transform: translate(-50%,-100%); text-align: center; white-space: nowrap; text-shadow: 0 2px 12px #000, 0 0 3px #000; } .read .v { font: 800 32px Mukta; } .read .u { font: 600 18px Mukta; margin-left: 5px; } .read .l { font: 600 17px Mukta; color: var(--ink); } .read .sb { font: 400 17px Mukta; }

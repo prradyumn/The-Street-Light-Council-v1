@@ -21,12 +21,12 @@ export const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 
 // Elements enter out of a soft blur and settle; they leave the same way.
 export function enter(el, delay = 0, y = 14) {
-  return gsap.fromTo(el, { opacity: 0, y, filter: 'blur(10px)' }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 0.7, delay, ease: 'power3.out', clearProps: 'filter' });
+  return gsap.fromTo(el, { opacity: 0, y }, { opacity: 1, y: 0, duration: 0.5, delay, ease: 'power3.out' });
 }
 export function leave(el, dur = 0.4) {
   if (!el || !el.isConnected) return Promise.resolve();
   if (el._scrim) leave(el._scrim, dur);
-  return new Promise((r) => gsap.to(el, { opacity: 0, y: -8, filter: 'blur(8px)', duration: dur, ease: 'power2.in', onComplete: () => { el.remove(); r(); } }));
+  return new Promise((r) => gsap.to(el, { opacity: 0, y: -8, duration: dur, ease: 'power2.in', onComplete: () => { el.remove(); r(); } }));
 }
 
 export class UI {
@@ -35,7 +35,7 @@ export class UI {
     this.o = app.querySelector('#overlay');
     this.blackEl = h('div', { id: 'black' }); app.append(this.blackEl);
     this.barT = h('div', { class: 'bar t' }); this.barB = h('div', { class: 'bar b' }); app.append(this.barT, this.barB);
-    this.spotEl = h('div', { id: 'spot', class: stage.high ? 'blur' : '' }); this.o.append(this.spotEl);
+    this.spotEl = h('div', { id: 'spot', class: '' }); this.o.append(this.spotEl);
     this.sp = { x: 640, y: 360, r: 900, f: 90, a: 0 };
     this.pins = [];
     this.idleT = null;
@@ -53,6 +53,12 @@ export class UI {
 
   // ------------------------------------------------------------ cinema
   black(on, dur = 1.2) { return new Promise((r) => gsap.to(this.blackEl, { opacity: on ? 1 : 0, duration: dur, ease: 'power2.inOut', onComplete: r })); }
+  // Cross-fade: hold a still of what is on screen, let the caller set up the next view, then melt into it.
+  dissolve(dur = 0.7) {
+    if (!this.sn) { this.sn = h('canvas', { id: 'snap', width: 1280, height: 720 }); this.app.querySelector('#gl').after(this.sn); this.sx = this.sn.getContext('2d', { alpha: false }); }
+    gsap.killTweensOf(this.sn); this.stage.snap(this.sx); this.sn.style.opacity = 1; this.sn.style.display = 'block';
+    return gsap.to(this.sn, { opacity: 0, duration: dur, delay: 0.06, ease: 'sine.inOut', onComplete: () => { this.sn.style.display = 'none'; } });
+  }
   bars(on, dur = 1.0) { return gsap.to([this.barT, this.barB], { height: on ? 74 : 0, duration: dur, ease: 'power3.inOut' }); }
 
   async title({ k = '', h: head = '', s = '' }, hold = 2200) {
@@ -63,7 +69,7 @@ export class UI {
     this.app.append(el);
     const tl = gsap.timeline();
     tl.from(el.querySelectorAll('.k span'), { opacity: 0, duration: 0.05, stagger: 0.035 });
-    tl.from(el.querySelectorAll('.h span'), { opacity: 0, y: 26, filter: 'blur(12px)', duration: 0.8, stagger: 0.035, ease: 'power3.out' }, 0.2);
+    tl.from(el.querySelectorAll('.h span'), { opacity: 0, y: 26, duration: 0.8, stagger: 0.035, ease: 'power3.out' }, 0.2);
     if (s) tl.from(el.querySelector('.s'), { opacity: 0, duration: 0.8 }, '-=0.3');
     await tl;
     await wait(hold);
