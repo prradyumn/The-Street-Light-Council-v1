@@ -14,7 +14,7 @@ export class Audio {
       const d = this.noiseBuf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.ctx.state === 'suspended' && !this.held) this.ctx.resume();
     return this.ctx;
   }
   toggle() { this.on = !this.on; if (this.on) { this.ensure(); this.chime(0.25); } else { this.bed(false); this.hum(0); } return this.on; }
@@ -104,7 +104,12 @@ export class Audio {
   }
   // A voice line (ElevenLabs mp3). On the radio it goes through a band-limited, slightly driven chain with a
   // little static; in person it plays clean. The mill bed and hum duck underneath. Returns { dur, stop }.
+  // Say the last line again. hold() and resume() stop and restart every sound while a pop-up is open.
+  replay() { if (this.lastVoice) return this.voice(...this.lastVoice); }
+  hold() { this.held = true; if (this.ctx) this.ctx.suspend(); }
+  resume() { this.held = false; if (this.ctx) this.ctx.resume(); }
   async voice(url, radio = false) {
+    if (url) this.lastVoice = [url, radio];
     if (!this.on || !url) return null;
     const c = this.ensure();
     this.vbuf = this.vbuf || {};

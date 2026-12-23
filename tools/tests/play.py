@@ -1,10 +1,15 @@
 """Plays the game with real, hit-tested clicks on this machine's own graphics chip.
-env: FROM=s1 UNTIL= (stop on reaching this scene) W=1280 H=720 TOUCH=0 TIER=high LEDS/LAY/HOOD = setting to sign, FIRST=1 propose three LEDs first,
+env: FROM=s1 UNTIL= (stop on reaching this scene) W=1280 H=720 TOUCH=0 TIER=high LEDS/LAY/HOOD = setting to sign, HINT=1 open the hint on every screen when checking for overlaps, FIRST=1 propose three LEDs first,
      SHOTS=1, REP=file (frame and word report), GPU=metal|swiftshader, MAX=300, OUT=folder, CHROME=path to a browser (optional)"""
 import asyncio, json, os, pathlib, sys, time
 from playwright.async_api import async_playwright
 E = os.environ.get; D = E('URL') or (pathlib.Path(__file__).resolve().parents[2]/'dist'/'index.html').as_uri(); OUT = pathlib.Path(E('OUT', '/tmp/play')); OUT.mkdir(parents=True, exist_ok=True); [f.unlink() for f in OUT.glob('*.jpg')]
 GPU = {'metal': ['--use-angle=metal'], 'swiftshader': ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']}[E('GPU', 'metal' if sys.platform == 'darwin' else 'swiftshader')]
+# Anything of the game's that sits under the shell (exit, logo, keys, timer, rail, bulb, open hint), in stage pixels.
+OVER = r"""()=>{const hud=document.querySelector('#hud'); if(!hud||+getComputedStyle(hud).opacity<.9||document.querySelector('.modal')) return []; const s=document.querySelector('#app').getBoundingClientRect().width/1280, R=(e)=>e.getBoundingClientRect();
+ const H=[...hud.querySelectorAll('#exit,.tl img,.key,.timer,.rail,#bulb,.hint:not([hidden]) img')].map(e=>[e.id||e.className||(e.closest('.hint')?'hint':'logo'),R(e)]).filter(([,r])=>r.width), out=[];
+ for(const e of document.querySelectorAll('#overlay *,.stamp *,.title *')){ let o=1,x=e; while(x&&x.id!=='app'){o*=+getComputedStyle(x).opacity;x=x.parentElement} if(o<.5) continue; const box=e.matches('button,.qcard,.strip,.radio,.dock,.final,.decide,.ledger,.field'), own=[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()); if(!box&&!own) continue; let r; if(box) r=R(e); else {const g=document.createRange();g.selectNodeContents(e);r=g.getBoundingClientRect()}
+  for(const [n,h] of H){const w=Math.min(r.right,h.right)-Math.max(r.left,h.left),v=Math.min(r.bottom,h.bottom)-Math.max(r.top,h.top); if(w>4*s&&v>4*s) out.push(n+' / '+(e.className||e.tagName)+': '+e.textContent.slice(0,30)+' '+Math.round(w/s)+'x'+Math.round(v/s))}} return out}"""
 FIND = r"""(P)=>{
  const vis=e=>{if(!e||!e.isConnected||e.disabled)return 0;let o=1,x=e;while(x&&x.id!=='overlay'&&x!==document.body){o*=+getComputedStyle(x).opacity;x=x.parentElement}return o>.6&&getComputedStyle(e).pointerEvents!=='none'};
  const at=e=>{const r=e.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;const t=document.elementFromPoint(x,y);return {x,y,hit:!!t&&(t===e||e.contains(t)),w:r.width,h:r.height,off:r.left<-1||r.top<-1||r.right>innerWidth+1||r.bottom>innerHeight+1,t:(e.textContent||'').slice(0,40)}};
@@ -12,7 +17,7 @@ FIND = r"""(P)=>{
  const se=q('.sealed')[0]; if(se&&!go.length) return mk('hold',se);
  const ta=q('textarea')[0]; if(ta){ if(P.junk&&!ta.value) return mk('junk',ta); const c=q('.reason .chip')[0]; if(c&&!ta.value) return mk('chip',c); if(document.querySelector('.go[disabled]')) return mk('type',ta); }
  const lh=q('.linehit'); if(lh.length) return mk('line',lh[C.pathLine({leds:W.leds,hood:W.hood})-1]);
- const st=q('.strip'); if(st.length||document.querySelector('.strips')){ if(st.length<4) return null; const T=e=>e.textContent.replace(/^\d/,''); const ob=st.find(e=>/will say/.test(T(e))),rq=st.find(e=>/^So /.test(T(e))),ld=st.find(e=>/!|decide\. That/.test(T(e))),ev=st.find(e=>e!==ob&&e!==rq&&e!==ld); if(P.bad){return mk('badstrip',P.bad===1?rq:ld)} const n=[ob,ev,rq].find(e=>e&&!e.classList.contains('on')); return n?mk('strip',n):null;}
+ const st=q('.strip'); if(st.length||document.querySelector('.strips')){ if(st.length<4) return null; const T=e=>e.textContent.replace(/^\d/,''); const ob=st.find(e=>/will say/.test(T(e))),rq=st.find(e=>/^So /.test(T(e))),ld=st.find(e=>/!|decide\. That|^What kind/.test(T(e))),ev=st.find(e=>e!==ob&&e!==rq&&e!==ld); if(P.bad){return mk('badstrip',P.bad===1?rq:ld)} const n=[ob,ev,rq].find(e=>e&&!e.classList.contains('on')); return n?mk('strip',n):null;}
  const pk=q('.pick .seg'); if(pk.length) return mk('hours',pk.find(e=>/^(5|6\.5) hours/.test(e.textContent)));
  const pad=document.querySelector('.pad'); if(pad&&!pad.dataset.l){ if(+getComputedStyle(pad).opacity<.6) return null; const eq=document.querySelector('.calc span').textContent.match(/[\d.]+/g).map(Number),ans=String(eq.reduce((a,b)=>a*b)),bl=document.querySelector('.blank'),now=bl.classList.contains('bad')?'':bl.textContent.replace('?',''); if(P.miss&&!now) return mk('misskey',[...pad.children][0]); if(now===ans||P.miss) return mk('check',pad.querySelector('.act')); if(!ans.startsWith(now)) return mk('del',[...pad.children].find(b=>b.textContent==='⌫')); return mk('key',[...pad.children].find(b=>b.textContent===ans[now.length])); }
  const d=document.querySelector('.decide'); if(d){ if(d._gone=+getComputedStyle(d).opacity<.6) return null; const w=P.first?[3,3,0]:[P.leds,P.lay,P.hood],off=[1,1,0],o=d.querySelector('.o'); if(o&&o.children.length){ const i=/LEDs/.test(o.parentElement.textContent)?0:/come on/.test(o.parentElement.textContent)?1:2; return mk('set',o.children[w[i]-off[i]]); } const v=[...d.querySelectorAll('.rv')],lab=[String(w[0]),['4:45','5:30','6:00','6:30','7:00'][w[1]-1]+' pm',['None','Card','Foil'][w[2]]]; const bad=v.findIndex((b,i)=>b.querySelector('b').textContent!==lab[i]); return bad>=0?mk('change',v[bad]):mk('propose',d.querySelector('.sg')); }
@@ -32,7 +37,7 @@ async def main():
         try: await pg.goto(D+'?tier='+E('TIER', 'high')+'#'+E('FROM', 's1')); await pg.wait_for_selector('#enter:not([disabled])', timeout=20000)
         except Exception as e: print('DID NOT LOAD', str(e)[:200], errs[:3]); await b.close(); return
         await pg.click('#enter'); await pg.wait_for_function('()=>__G.at')
-        P = dict(card=int(E('CARD', '0')), bad=2 if E('BAD', '1') == '1' else 0, junk=E('JUNK', '1') == '1', miss=E('MISS', '1') == '1', first=E('FIRST', '1') == '1', leds=int(E('LEDS', '2')), lay=int(E('LAY', '3')), hood=int(E('HOOD', '2'))); shots = E('SHOTS', '1') == '1'; t0 = time.time(); n = 0; last = None; idle = time.time(); lastshot = 0; small = {}
+        P = dict(card=int(E('CARD', '0')), bad=2 if E('BAD', '1') == '1' else 0, junk=E('JUNK', '1') == '1', miss=E('MISS', '1') == '1', first=E('FIRST', '1') == '1', leds=int(E('LEDS', '2')), lay=int(E('LAY', '3')), hood=int(E('HOOD', '2'))); shots = E('SHOTS', '1') == '1'; over = set(); t0 = time.time(); n = 0; last = None; idle = time.time(); lastshot = 0; small = {}
         async def shot():
             nonlocal n
             if shots: await pg.screenshot(path=str(OUT/f'{n:03d}.jpg'), type='jpeg', quality=72); n += 1
@@ -40,6 +45,8 @@ async def main():
             if len(errs) > 5: break
             if E('UNTIL') and await pg.evaluate('()=>__G.at') == E('UNTIL'): print('PART DONE, reached', E('UNTIL')); break
             a = await pg.evaluate(FIND, P); now = time.time(); key = (a['k'], a['t']) if a else None
+            for o in await pg.evaluate(('()=>{const s=__G.ui.shell,was=s.card.hidden;s.openHint();const r=('+OVER+')();if(was)s.closeHint();return r}') if E('HINT', '0') == '1' else OVER):
+                if o.rsplit(' ',1)[0] not in over: over.add(o.rsplit(' ',1)[0]); print('OVERLAP', await pg.evaluate('()=>__G.at'), o, flush=True)
             if now-lastshot > float(E('EVERY', '4')) or (a and key != last and a['k'] != 'key'): await shot(); lastshot = now
             if not a:
                 if now-idle > 120: print('STUCK 120s at', await pg.evaluate('()=>__G.at')); break

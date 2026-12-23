@@ -1,9 +1,17 @@
 # The Street Light Council (SKAI Grade 9, electronics + collaboration)
-Rules from Prady: nothing persistent on screen, one thing at a time, cinematic camera, realistic but light, no AI faces (people are seen from behind), natural grade and never pink.
+Rules from Prady: only the SKAI shell stays on screen (hidden between the film bars), one thing at a time, cinematic camera, realistic but light, no AI faces (people are seen from behind), natural grade and never pink.
 ## Scenes
 s1 cold open and notes, s2 sealed cards (press and hold), s3 baseline tests, s4 one change at a time (in s3.js), s5 objection first, s6 the night with three LEDs + hours across midnight, s7 decision, stamps, minority notes, review trigger, s8 final test, full night, letter, decision card.
 ## Front page
 `index.html` holds the cover as plain HTML with its own styles, so it paints before the game arrives; `frontFirst()` in `vite.config.js` moves the script to the end. The button counts loading steps, then says "Enter the lane". The picture is `src/cover/cover_lane.webp` (Gemini). Keep it out of `src/assets`, or it is embedded twice. The `src-only` script sends a source page opened without the dev server to `dist/index.html` (it used to wait at 0% forever); the build strips it.
+## SKAI skin (`src/skai/`, `core/shell.js`)
+- From Figma "SKAI final", page "Electronic and engineering" (1920 x 1080; the stage is that x 0.6667). Follow Figma exactly. The SVGs are its own files: do not redraw, recolour or resize them; stretch plates and panels with `border-image`.
+- `skai.css` loads after `style.css` and holds every colour and font as a variable. Scope new rules with `#app`, or the old small-screen rules win. The old look is still in `style.css`.
+- `ui.shell`: `setProgress(done, total)`, `setTime(seconds)`, `modal({title, sub, body, actions})`, `confirmExit()`, `info()`, `setHint(words)`. Steps are set in `STEP` in `main.js` (plus 7 in s6 and 9 in s7).
+- Hints from `ui.idle()` open the bulb's card. Timed moves wait while a pop-up is open (`whenClear`).
+- The keys own the top right, the rail the right edge, the bulb the bottom left. `play.py` prints OVERLAP when anything sits under them; HINT=1 also opens the hint on every screen.
+- Letters, notes and signs inside the 3D lane keep their own handwriting and print.
+
 ## Screen helpers (`core/ui.js`)
 - Lines and results move on by themselves; `ui.tap(min, host, ms)` draws the thin time bar and a tap skips it.
 - `beckon()` is the soft glow; `ui.idle(at, words, delay)` says a hint after a pause. Hints say how to act or where to look, never the answer.
@@ -16,7 +24,7 @@ Rebuild: `lane_build.py`, `lane_bake.py pack export`, `lane_bake.py albedo sky b
 ## Numbers
 Only 2 LEDs + 6:00 pm + foil hood meets all four red lines. Path-line readings are simulated: check against the kit's dry run. Later than 6:00 pm assumes the kit has a preset screw.
 ## Voices
-Put `vo_<id>.mp3` in `src/assets` (ids in `src/vo/lines.js`) and rebuild; they play by themselves.
+All 34 lines are recorded: `src/assets/vo_<id>.mp3`, ids and exact text in `src/vo/lines.js`. `tools/voices.py` holds the cast, acting tags and loudness step: `python3 tools/voices.py a1` records a line again (spends credits), `check` listens back with speech-to-text. The key lives in the git-ignored `.env`; never print or commit it. If you change a line's text, record it again. Words on screen follow the voice length. Total file must stay under 6 MB (5.86 now), so about 0.14 MB is left.
 ## Tests
 `tools/tests/play.py` plays with real clicks (env FROM, UNTIL, W, H, TOUCH, TIER, LEDS, LAY, HOOD, MISS, JUNK, SHOTS, CHROME). Run parts side by side (s1-s4, s4-s6, s6-s7, s7-end) to check play; run it alone with SHOTS=0 to judge smoothness. Its report lists slow frames (J), wordy screens (W) and anything built mid-game (TX, should be one entry). `tools/tests/look.py` renders fixed views.
 ## Smoothness rules (do not undo)

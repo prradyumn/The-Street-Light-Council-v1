@@ -10,6 +10,7 @@ export async function s6(G) {
   // five o'clock, no light
   ui.dissolve(1.6); world.setTime(29); audio.night(0.6); const c = stage.camera, t = stage.target; c.fov = 38; c.updateProjectionMatrix(); const w = props.walkSu(-6.2, -8.6, 9, { onStep: (st) => audio.step(st) }); const f = () => { const p = props.su.g.position; c.position.set(p.x + 0.5, 1.0, p.z + 2.6); t.set(p.x + 0.1, 1.15, p.z - 3); stage.invalidate(); }; gsap.ticker.add(f); f(); const st = ui.stamp('5:00 am'); await wait(4600); gsap.to(w, { timeScale: 0, duration: 1.2 }); await wait(1300); await ui.speak('f3'); leave(st); ui.dissolve(1.0); gsap.ticker.remove(f); w.kill(); props.hide(); audio.bed(true);
   // counting across midnight
+  ui.shell.setProgress(7);
   ui.bars(false); world.setTime(19.2); world.lamp(true, true); stage.cut(S.lane); await wait(600); await ui.speak('f4');
   // one stretch at a time: up to midnight, then on from it
   const cells2 = []; for (let x = 19; x < 31; x++) cells2.push(h('div', { class: 's' + (x === 30 ? ' half' : '') }, C.clock(x).replace(':00', '').replace('12 am', '12'))); const mid = h('div', { class: 'mid', style: `left:${(5 / 11.5) * 100}%` }, h('span', {}, 'Midnight')), sx = h('div', { class: 'hoursx' }, h('div', { class: 'strip2' }, ...cells2), mid); ui.o.append(sx); enter(sx, 0.3, 12); beckon(mid.firstChild, true, 1);

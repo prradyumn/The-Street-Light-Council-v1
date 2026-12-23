@@ -44,7 +44,7 @@ export async function s7(G) {
     const c = await choice(G, [no.length ? 'Sign it, with their note' : 'Sign it', 'Change the setting'], 2, 'Sign when the council can live with it'); leave(box); await leave(a); if (c === 1) continue;
     audio.stampS(); G.signed = { ...s }; G.V = V; G.no = no; break;
   }
-  clearTimeout(bell); if (!rung) audio.bell(); G.minor = {};
+  ui.shell.setProgress(9); clearTimeout(bell); if (!rung) audio.bell(); G.minor = {};
   if (G.no.length) { await ui.speak('g4'); for (const i of G.no) { stage.shot(S[i], 1.5); const who = `Minority note for ${C.PEOPLE[i].name}`; let a = ui.ask(who, 'Why do they disagree?'); const because = await ui.reason({ label: who, lead: 'I disagree because', nudge: `Their red line: ${C.evidence(i, G.signed)[0].toLowerCase()}`, go: 'Next' }); await leave(a); a = ui.ask(who, 'Until when will they accept it?'); const until = await ui.reason({ label: who, lead: 'I will accept it until', nudge: 'What would have to change?', go: 'Pin the note' }); await leave(a); G.minor[i] = `${because.replace(/[.\s]+$/, '')}. ${until}`; } stage.shot(S.decide, 1.4); }
   const a = ui.ask('Review trigger', 'What would make you meet again?', 'Name something you could see or measure.'); G.trigger = (await ui.reason({ label: 'Review trigger', lead: 'The council meets again if', nudge: 'What could go wrong on the path, in the bedroom or in the battery?', go: 'Close the decision' })).replace(/^The council meets again if\s*/i, ''); await leave(a); audio.stampS();
 }

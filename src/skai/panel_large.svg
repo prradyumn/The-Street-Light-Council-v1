@@ -1,0 +1,35 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="1463" height="776" viewBox="0 0 1463 776" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Group 1171279151">
+<g id="Group 1171279150">
+<rect id="Rectangle 162" width="834" height="775.721" rx="46.2217" fill="#FEBE33"/>
+<path id="Vector 9" d="M165.081 22.9469L24.6315 167.167C21.7223 170.154 20.0876 174.155 20.0723 178.324L18.111 713.761C18.0953 718.046 19.7903 722.159 22.8197 725.188L49.5511 751.92C52.5661 754.935 56.6554 756.629 60.9193 756.629H738.9C743.757 756.629 748.354 754.432 751.407 750.653L764.112 734.923C766.422 732.063 767.682 728.498 767.682 724.822V604.626C767.682 600.303 769.422 596.163 772.511 593.139L811.084 555.369C814.172 552.345 815.913 548.205 815.913 543.882V59.7784C815.913 55.5952 814.282 51.5767 811.368 48.5761L786.485 22.9613C783.457 19.8449 779.298 18.0865 774.953 18.0865H176.599C172.261 18.0865 168.107 19.8393 165.081 22.9469Z" fill="#FCFAF7" stroke-width="2.00964" stroke="#FCFBF7"/>
+</g>
+<g id="Group 1171279151_2">
+<rect id="Rectangle 162_2" width="1463" height="776" rx="46.2217" fill="#FEBE33"/>
+<path id="Vector 9_2" d="M154.781 22.769L22.6491 156.302C19.6706 159.312 18 163.375 18 167.61V713.212C18 718.019 20.151 722.574 23.8634 725.628L57.5494 753.339C60.4268 755.706 64.0371 757 67.7631 757H1372.3C1377.45 757 1382.29 754.534 1385.31 750.367L1399.93 730.224C1401.93 727.479 1403 724.173 1403 720.781V579.785C1403 574.04 1406.07 568.731 1411.04 565.86L1428.96 555.525C1433.93 552.653 1437 547.344 1437 541.599V60.3383C1437 55.7878 1435.07 51.4505 1431.69 48.402L1402.59 22.1409C1399.64 19.4754 1395.8 18 1391.82 18H166.209C161.916 18 157.801 19.7172 154.781 22.769Z" fill="#FCFAF7" stroke-width="2.00964" stroke="#FCFBF7"/>
+</g>
+<g id="Volt">
+<g id="Ellipse 6" filter="url(#filter0_i_0_184)">
+<circle cx="56.27" cy="64.3085" r="28.1349" fill="#FAB31D"/>
+</g>
+<rect id="Rectangle 28" x="37.5227" y="61.1883" width="37.5133" height="6.25221" fill="#CC7604"/>
+<rect id="Rectangle 29" x="53.1527" y="45.5579" width="6.25221" height="37.5133" fill="#CC7604"/>
+</g>
+<circle id="Ellipse 9" cx="1437.05" cy="605.053" r="11.053" fill="#DD7F06"/>
+<circle id="Ellipse 10" cx="1437.05" cy="643.236" r="11.053" fill="#DD7F06"/>
+<circle id="Ellipse 11" cx="1437.05" cy="681.42" r="11.053" fill="#DD7F06"/>
+<circle id="Ellipse 12" cx="1437.05" cy="719.602" r="11.053" fill="#DD7F06"/>
+</g>
+<defs>
+<filter id="filter0_i_0_184" x="28.1351" y="36.1736" width="56.2699" height="56.2699" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset/>
+<feGaussianBlur stdDeviation="4.36036"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.6 0"/>
+<feBlend mode="normal" in2="shape" result="effect1_innerShadow_0_184"/>
+</filter>
+</defs>
+</svg>

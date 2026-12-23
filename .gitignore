@@ -6,3 +6,5 @@ raw/*.blend1
 raw/*.npy
 raw/*.png
 The Street Light Council*.html
+.env
+raw/vo

@@ -1,4 +1,5 @@
 import './style.css';
+import './skai/skai.css';
 import gsap from 'gsap';
 import { Stage } from './core/stage.js';
 import { World } from './core/world.js';
@@ -20,18 +21,20 @@ const dpr = () => stage.resize(+app.dataset.scale || 1); dpr(); addEventListener
 const ui = new UI(app, stage, audio); ui.A = A; const G = { stage, ui, audio, A }; window.__G = G; window.__gsap = gsap; window.__C = C; window.__S = S;
 addEventListener('unhandledrejection', (e) => console.error('UNHANDLED', e.reason && (e.reason.stack || e.reason)));
 const SC = { s1, s2, s3, s4, s5, s6, s7, s8 }, ORDER = Object.keys(SC);
+// The rail has ten segments. The night (s6) and the decision (s7) take two each: watch then work it out, decide then sign.
+const STEP = { s1: 1, s2: 2, s3: 3, s4: 4, s5: 5, s6: 6, s7: 8, s8: 10 };
 
 // The front page is already on screen (index.html). Load behind it and count up on its one button.
 async function boot() {
   const label = enterB.querySelector('span'), bar = enterB.querySelector('i'); let done = 0;
   const step = (k) => { done = Math.min(1, done + k); label.textContent = `Lighting the lane · ${Math.round(done * 100)}%`; bar.style.transform = `scaleX(${done})`; };
   try {
-    const fonts = Promise.all(['400 20px Mukta', '600 20px Mukta', '800 20px Mukta', '600 20px Caveat', '400 20px Rozha'].map((f) => document.fonts.load(f)));
+    const fonts = Promise.all(['400 20px Mukta', '600 20px Mukta', '800 20px Mukta', '600 20px Caveat', '400 20px Rozha', '500 20px "Chakra Petch"', '600 20px "Chakra Petch"', '700 20px "Chakra Petch"', '400 20px Inter', '600 20px Inter'].map((f) => document.fonts.load(f)));
     G.world = new World(stage); const lane = G.world.load(A, step); await fonts; await lane; G.props = new Props(stage, G.world); await G.props.load(A.props); step(0.1); G.env = new Envelope(stage, gsap);
     await stage.warm((k) => step(k * 0.15)); await rehearse(); step(1);
   } catch (e) { console.error('LOAD', e && e.stack); label.textContent = 'The lane could not load. Refresh to try again.'; return; }
   stage.cover(true); stage.ready = true; label.textContent = 'Enter the lane'; enterB.disabled = false;
-  enterB.onclick = () => { enterB.disabled = true; ui.soundOn(); const [from, flag] = location.hash.slice(1).split('-'); if (flag === 'fps') meter(); stage.cover(false); front.classList.add('off'); setTimeout(() => { front.remove(); play(ORDER.includes(from) ? from : 's1'); }, 720); };
+  enterB.onclick = () => { enterB.disabled = true; ui.soundOn(); const [from, flag] = location.hash.slice(1).split('-'); if (flag === 'fps') meter(); stage.cover(false); front.classList.add('off'); setTimeout(() => { front.remove(); ui.shell.start(); play(ORDER.includes(from) ? from : 's1'); }, 720); };
 }
 // Draw every kind of view once, one per frame, so nothing is built or uploaded in the middle of the game.
 async function rehearse() {
@@ -40,5 +43,5 @@ async function rehearse() {
   sh.removeFromParent(); all(false); P.setKit({ leds: 3, layers: 3, hood: 0 }, true); ui.warm();
 }
 function meter() { const m = h('div', { class: 'stamp', style: 'left:auto;right:20px;top:auto;bottom:10px;z-index:70' }); app.append(m); let worst = 0, l = 0; gsap.ticker.add(() => { const n = performance.now(); if (l && n - l < 1000) worst = Math.max(worst, n - l); l = n; }); setInterval(() => { m.textContent = `${stage.fps} fps · slowest frame ${Math.round(worst)} ms · resolution ${stage.renderer.getPixelRatio().toFixed(2)}`; worst = 0; }, 1000); }
-async function play(from) { for (let i = ORDER.indexOf(from); i < ORDER.length; i++) { G.at = ORDER[i]; try { if (i > ORDER.indexOf(from)) ui.dissolve(1.0); const r = SC[ORDER[i]](G); if (i === ORDER.indexOf(from) && ORDER[i] !== 's1') ui.black(false, 0.8); await r; } catch (e) { console.error('SCENE', ORDER[i], e && e.stack); throw e; } ui.clear(); } }
+async function play(from) { for (let i = ORDER.indexOf(from); i < ORDER.length; i++) { G.at = ORDER[i]; ui.shell.setProgress(STEP[ORDER[i]]); try { if (i > ORDER.indexOf(from)) ui.dissolve(1.0); const r = SC[ORDER[i]](G); if (i === ORDER.indexOf(from) && ORDER[i] !== 's1') ui.black(false, 0.8); await r; } catch (e) { console.error('SCENE', ORDER[i], e && e.stack); throw e; } ui.clear(); } }
 boot();

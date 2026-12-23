@@ -25,7 +25,7 @@ export const LINES = [
   ['e8', 'Abbu', 'dry', 'Loud is not evidence. Try again.'],
   ['f1', 'The Pradhan', 'official, unhurried', 'From the solar panel: fifty-six watt-hours on a winter day. Not one more.'],
   ['f2', 'The Pradhan', 'official', 'Each LED on your board stands for two watts up there. The night ends at half past six.'],
-  ['f5', 'Abbu', 'counting on his fingers', 'Watts are how fast it drinks. Watt-hours are how much is in the pot.'],
+  ['f5', 'Abbu', 'counting on his fingers', 'Watts tell you how fast it drinks. Watt-hours tell you how much is in the pot.'],
   ['f3', 'Sushila-ji', 'small voice in the dark', 'Who turned it off?'],
   ['f4', 'Kamal', 'hopeful', 'Then switch on later. Seven o’clock. Surely three LEDs will last?'],
   ['g1', 'The Pradhan', 'brisk', 'I need one setting and four signatures. The bell is close.'],

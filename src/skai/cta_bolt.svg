@@ -1,0 +1,21 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="9.64094" height="9.64087" viewBox="0 0 9.64094 9.64087" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Volt">
+<g id="Ellipse 6" filter="url(#filter0_i_0_182)">
+<circle cx="4.82051" cy="4.82043" r="4.82043" fill="#FAB31D"/>
+</g>
+<rect id="Rectangle 28" x="4.28435" y="1.60538" width="1.07121" height="6.42724" fill="#CC7604"/>
+<rect id="Rectangle 29" x="1.60591" y="4.28371" width="6.42724" height="1.07121" fill="#CC7604"/>
+</g>
+<defs>
+<filter id="filter0_i_0_182" x="7.79434e-05" y="3.20707e-06" width="9.64086" height="9.64086" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset/>
+<feGaussianBlur stdDeviation="0.747119"/>
+<feComposite in2="hardAlpha" operator="arithmetic" k2="-1" k3="1"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.6 0"/>
+<feBlend mode="normal" in2="shape" result="effect1_innerShadow_0_182"/>
+</filter>
+</defs>
+</svg>

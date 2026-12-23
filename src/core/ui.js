@@ -2,6 +2,7 @@
 // and leaves before the next one needs the space.
 import gsap from 'gsap';
 import { LINES, ON_RADIO } from '../vo/lines.js';
+import { Shell } from './shell.js';
 const VO = Object.fromEntries(LINES.map(([id, who, , text]) => [text, { id, who }]));
 const BY = Object.fromEntries(LINES.map(([id, who, , text]) => [id, [who, text]]));
 
@@ -50,13 +51,8 @@ export class UI {
     this.sound();
   }
 
-  sound() {
-    const on = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/></svg>';
-    const off = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
-    const b = h('button', { id: 'snd', 'aria-label': 'Sound', html: off, onclick: () => { b.innerHTML = this.audio.toggle() ? on : off; if (this.audio.on) this.audio.bed(true); } });
-    this.app.append(b);
-    this.soundOn = () => { if (!this.audio.on) this.audio.toggle(); b.innerHTML = on; this.audio.bed(true); };
-  }
+  // The shell owns the sound key; the front page button switches sound on through here.
+  sound() { this.shell = new Shell(this.app, this, this.audio); this.soundOn = () => { if (!this.audio.on) this.audio.toggle(); this.audio.bed(true); this.shell.sound(); }; }
 
   // ------------------------------------------------------------ cinema
   black(on, dur = 1.2) { return new Promise((r) => gsap.to(this.blackEl, { opacity: on ? 1 : 0, duration: dur, ease: 'power2.inOut', onComplete: r })); }
@@ -133,7 +129,7 @@ export class UI {
         if (e && performance.now() - born < 450) return;   // a fast double-tap must not skip the next thing unread
         clearTimeout(t); catcher.remove(); bar && bar.remove(); removeEventListener('keydown', done); if (e) this.audio.click(); res();
       };
-      const t = setTimeout(done, ms); catcher.addEventListener('pointerdown', done); addEventListener('keydown', done);
+      const t = setTimeout(() => this.shell.whenClear(done), ms); catcher.addEventListener('pointerdown', done); addEventListener('keydown', done);
     });
   }
 
@@ -282,14 +278,12 @@ export class UI {
   // come back if the student stalls again. They say how to play, never which answer to give.
   idle(at, words, delay = 8000) {
     this.unidle(); if (!words) return; const dead = () => at.nodeType && !at.isConnected;
-    const show = () => { if (dead()) return this.unidle(); let p; if (at.nodeType) { const r = at.getBoundingClientRect(), a = this.app.getBoundingClientRect(), k = +this.app.dataset.scale || 1; p = { x: (r.left + r.width / 2 - a.left) / k, y: (r.top - a.top) / k - 12, low: (r.bottom - a.top) / k + 12 }; } else { p = at.isVector3 ? this.stage.toScreen(at) : at; this.ringEl = h('div', { class: 'ring', style: `left:${p.x}px;top:${p.y}px` }); this.o.append(this.ringEl); enter(this.ringEl, 0, 0); p = { x: p.x, y: p.y - 44 }; }
-      this.nudgeEl = h('div', { class: 'nudge', role: 'status', style: `left:${Math.max(200, Math.min(1080, p.x))}px;top:${Math.max(56, p.y)}px` }, h('span', {}, words)); this.o.append(this.nudgeEl);
-      // no room above: go below, so a hint never covers a heading; and never run off the side
-      const s = this.nudgeEl.firstChild, w = s.offsetWidth / 2 + 16; if (p.low && p.y - s.offsetHeight < 60) this.nudgeEl.style.top = `${Math.min(706, p.low + s.offsetHeight)}px`; this.nudgeEl.style.left = `${Math.max(w, Math.min(1280 - w, p.x))}px`; enter(this.nudgeEl, 0, 6); };
-    const arm = (e) => { clearTimeout(this.idleT); leave(this.ringEl, 0.2); leave(this.nudgeEl, 0.2); this.ringEl = this.nudgeEl = null; if (e && dead()) return this.unidle(); this.idleT = setTimeout(show, delay); };
-    addEventListener('pointerdown', arm); addEventListener('keydown', arm); this.idleOff = () => { removeEventListener('pointerdown', arm); removeEventListener('keydown', arm); }; arm();
+    // The words go in the template's hint card; the bulb can also open them early. A place in the scene still gets its ring.
+    const show = () => { if (dead()) return this.unidle(); if (!at.nodeType) { const p = at.isVector3 ? this.stage.toScreen(at) : at; this.ringEl = h('div', { class: 'ring', style: `left:${p.x}px;top:${p.y}px` }); this.o.append(this.ringEl); enter(this.ringEl, 0, 0); } this.shell.openHint(); };
+    const arm = (e) => { if (e && e.target.closest && e.target.closest('#hud, .modal')) return; clearTimeout(this.idleT); leave(this.ringEl, 0.2); this.ringEl = null; this.shell.closeHint(); if (e && dead()) return this.unidle(); this.idleT = setTimeout(show, delay); };
+    this.shell.setHint(words); addEventListener('pointerdown', arm); addEventListener('keydown', arm); this.idleOff = () => { removeEventListener('pointerdown', arm); removeEventListener('keydown', arm); }; arm();
   }
-  unidle() { clearTimeout(this.idleT); if (this.idleOff) { this.idleOff(); this.idleOff = null; } leave(this.ringEl, 0.2); leave(this.nudgeEl, 0.2); this.ringEl = this.nudgeEl = null; }
+  unidle() { clearTimeout(this.idleT); if (this.idleOff) { this.idleOff(); this.idleOff = null; } leave(this.ringEl, 0.2); this.ringEl = null; this.shell.setHint(''); }
   poke() {}
 
   clear() { [...this.o.children].forEach((c) => { if (c !== this.spotEl) leave(c, 0.3); }); this.pins = []; this.unidle(); }
