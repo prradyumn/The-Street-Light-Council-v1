@@ -5,37 +5,39 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Street Light Council</title>
 <meta name="claude:search" content="The Street Light Council: a Grade 9 electronics and collaboration game set in a realistic 3D village lane at night. The player tests a solar street light kit (LEDs, hood, light sensor), hears four neighbours with conflicting needs, meets a 56 watt-hour battery limit, and signs one setting. A SKAI mission, STEM simulation and browser learning game.">
-<!-- The front page is plain HTML with its own styles, so it shows before the game has even arrived. The build moves the game script to the very end of the page. -->
+<!-- The front page is plain HTML with its own styles, so it shows before the game has even arrived. The game styles and script come last for the same reason. -->
 <style>
-@font-face{font-family:'Chakra Petch';font-weight:700;src:url('/src/skai/fonts/chakra_petch_700.woff2') format('woff2')}
+@font-face{font-family:'Chakra Petch';font-weight:700;src:url('src/skai/fonts/chakra_petch_700.woff2') format('woff2')}
 html,body{margin:0;height:100%;background:#0e204a;overflow:hidden}
-#front{position:fixed;inset:0;z-index:90;background:#0e204a;color:#fff;font-family:'Chakra Petch',system-ui,sans-serif;transition:opacity .7s ease}
+#front{position:fixed;top:0;right:0;bottom:0;left:0;z-index:90;background:#0e204a;color:#fff;font-family:'Chakra Petch',system-ui,sans-serif;transition:opacity .7s ease}
 #front.off{opacity:0;pointer-events:none}
-#front>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 50%}
-#front .sh{position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,32,74,.86) 0,rgba(14,32,74,.5) 38%,rgba(14,32,74,0) 64%)}
+#front>img{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;object-fit:cover;object-position:62% 50%}
+#front .sh{position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(90deg,rgba(14,32,74,.86) 0,rgba(14,32,74,.5) 38%,rgba(14,32,74,0) 64%)}
 #front .logo{position:absolute;left:0;top:0;width:246px;height:68px;transform-origin:0 0;transform:scale(.66667)}
 #front .logo img{position:absolute;display:block}
-#front .in{position:absolute;left:clamp(28px,6.5vw,130px);top:50%;transform:translateY(-50%);max-width:min(50vw,760px)}
-#front h1{font:700 clamp(36px,min(6vw,11.4vh),104px)/1.08 'Chakra Petch',system-ui,sans-serif;letter-spacing:-.01em;margin:0;text-wrap:balance}
-#front p{font:400 clamp(16px,min(1.5vw,3.2vh),24px)/1.5 Inter,system-ui,sans-serif;margin:1em 0 0}
-#enter{position:relative;margin-top:clamp(18px,5vh,46px);height:71.33px;min-width:320px;padding:0 44px;border:0 solid transparent;border-radius:9.3px;background:none;border-image:url('/src/skai/cta_plate.svg') 22 26 36 22 fill / 14.67px 17.33px 24px 14.67px;color:#0e204a;font:700 20.18px 'Chakra Petch',system-ui,sans-serif;text-transform:uppercase}
-#enter::before{content:'';position:absolute;inset:0;background:url('/src/skai/cta_bolt.svg') 8px 6.75px/6.43px 6.43px no-repeat}
+#front .in{position:absolute;left:max(28px,min(6.5vw,130px));top:50%;transform:translateY(-50%);max-width:min(50vw,760px)}
+#front h1{font:700 max(36px,min(min(6vw,11.4vh),104px))/1.08 'Chakra Petch',system-ui,sans-serif;letter-spacing:-.01em;margin:0;text-wrap:balance}
+#front p{font:400 max(16px,min(min(1.5vw,3.2vh),24px))/1.5 Inter,system-ui,sans-serif;margin:1em 0 0}
+#enter{position:relative;margin-top:max(18px,min(5vh,46px));height:71.33px;min-width:320px;padding:0 44px;border:0 solid transparent;border-radius:9.3px;background:none;border-image:url('src/skai/cta_plate.svg') 22 26 36 22 fill / 14.67px 17.33px 24px 14.67px;color:#0e204a;font:700 20.18px 'Chakra Petch',system-ui,sans-serif;text-transform:uppercase}
+#enter::before{content:'';position:absolute;top:0;right:0;bottom:0;left:0;background:url('src/skai/cta_bolt.svg') 8px 6.75px/6.43px 6.43px no-repeat}
 #enter i{position:absolute;left:22px;right:26px;bottom:11px;height:5px;border-radius:3px;background:#fca01b;transform:scaleX(0);transform-origin:0 50%;transition:transform .35s ease}
 #enter span{position:relative}
 #enter:not([disabled]){cursor:pointer}#enter:not([disabled]) i{opacity:0}
 #enter:focus-visible{outline:3px solid #326fc6;outline-offset:3px}
 @media (min-width:1700px) and (min-height:950px){#enter{transform:scale(1.3);transform-origin:0 0}}
 </style>
-<!-- This is the source page: it needs the dev server. Opened any other way, go to the built game instead of waiting at 0%. The build removes this script. -->
-<script id="src-only">(()=>{const go=()=>location.replace('dist/index.html'+location.hash);if(location.protocol==='file:')go();else addEventListener('error',(e)=>{if((e.target&&e.target.tagName==='SCRIPT')||/module (specifier|name)/i.test(e.message||''))go()},true)})()</script>
+<!-- Browsers do not run separate script files from a double-clicked page, so opened that way this page goes to the packed game. On any web server it runs as it is. tools/pack.py removes this script. -->
+<script id="src-only">if(location.protocol==='file:')location.replace('dist/index.html'+location.search+location.hash)</script>
 </head>
 <body>
-<div id="front"><img src="/src/cover/cover_lane.webp" alt=""><div class="sh"></div><div class="logo"><img src="/src/skai/logo_panel.svg" alt="" style="left:-34px;top:-3px"><img src="/src/skai/logo_skai.svg" alt="SKAI Space" style="left:120px;top:24px"><img src="/src/skai/logo_space.svg" alt="" style="left:180.3px;top:31.75px"></div><div class="in"><h1>The Street Light Council</h1><p>Four neighbours. One lamp. One night’s battery.</p><button id="enter" disabled><i></i><span>Lighting the lane · 0%</span></button></div></div>
+<div id="front"><img src="src/cover/cover_lane.webp" alt=""><div class="sh"></div><div class="logo"><img src="src/skai/logo_panel.svg" alt="" style="left:-34px;top:-3px"><img src="src/skai/logo_skai.svg" alt="SKAI Space" style="left:120px;top:24px"><img src="src/skai/logo_space.svg" alt="" style="left:180.3px;top:31.75px"></div><div class="in"><h1>The Street Light Council</h1><p>Four neighbours. One lamp. One night’s battery.</p><button id="enter" disabled><i></i><span>Lighting the lane · 0%</span></button></div></div>
 <div id="app" role="application" aria-label="The Street Light Council">
   <div id="gl"></div>
   <div id="vign"></div>
   <div id="overlay"></div>
 </div>
-<script type="module" src="/src/main.js"></script>
+<link rel="stylesheet" href="src/style.css">
+<link rel="stylesheet" href="src/skai/skai.css">
+<script type="module" src="src/main.js"></script>
 </body>
 </html>

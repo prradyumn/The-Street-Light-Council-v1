@@ -1,7 +1,7 @@
 // Worn industrial surfaces with no textures. Blender bakes a MASK vertex colour on every prop
 // (R ambient occlusion, G convex edges, B cavities); this shader turns it into chipped paint on edges,
 // grime and rust in creases, darker occluded corners and a little colour variation from world-space noise.
-import * as THREE from 'three';
+import * as THREE from '../../lib/three/build/three.module.js';
 
 // Ready-made cloudy noise in a small tile. One lookup replaces four octaves of maths per call.
 const NZ = (() => { const n = 128, d = new Uint8Array(n * n * 4), g = [8, 16, 32, 64].map((f) => { const a = Array.from({ length: f * f }, Math.random); return (x, y) => { const X = x * f / n, Y = y * f / n, i = Math.floor(X), j = Math.floor(Y); let u = X - i, v = Y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const q = (p, r) => a[(r % f) * f + (p % f)]; return (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v; }; });
@@ -48,8 +48,8 @@ export function wearMaterial(name, over = {}) {
   const m = L.clearcoat && !wearLow.on ? new THREE.MeshPhysicalMaterial({ ...p, clearcoat: L.clearcoat, clearcoatRoughness: 0.4 }) : new THREE.MeshStandardMaterial(p);   // the cheaper material wherever there is no lacquer
   m.userData.look = L;
   const u = {
-    uNz: { value: NZ }, uWear: { value: L.wear }, uGrime: { value: L.grime }, uRust: { value: L.rust }, uScale: { value: L.scale ?? 3 },
-    uBare: { value: new THREE.Color(L.bare ?? 0x8a8c8e) }, uRustCol: { value: new THREE.Color(0x5a2a12) },
+    uNz: { value: NZ }, uWear: { value: L.wear }, uGrime: { value: L.grime }, uRust: { value: L.rust }, uScale: { value: L.scale === undefined ? 3 : L.scale },
+    uBare: { value: new THREE.Color(L.bare === undefined ? 0x8a8c8e : L.bare) }, uRustCol: { value: new THREE.Color(0x5a2a12) },
     uGrain: { value: L.grain || 0 }, uGrainDir: { value: new THREE.Vector3(...(L.grainDir || [0, 1, 0])).normalize() },
   };
   m.userData.wear = u;

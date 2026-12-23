@@ -2,7 +2,7 @@
 import asyncio, pathlib, sys, io
 from PIL import Image
 from playwright.async_api import async_playwright
-D = (pathlib.Path(__file__).resolve().parents[2]/'dist'/'index.html').as_uri(); import os
+import os; D = os.environ.get('URL') or (pathlib.Path(__file__).resolve().parents[2]/'dist'/'index.html').as_uri()
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=os.environ.get('CHROME') or None, args=['--use-angle='+os.environ.get('GPU', 'metal'), '--ignore-gpu-blocklist']); pg = await b.new_page(viewport={'width': 1280, 'height': 720})

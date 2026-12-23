@@ -1,7 +1,7 @@
 // A sealed letter you can really open. The wax cracks, the flap curls back, a sheet folded in three slides out and
 // unfolds, one matter to a panel. It hangs in front of the camera, so the same single render pass draws it.
 // open(): the letter comes out and unfolds. shut(): everything runs back. The wax stays cracked.
-import * as THREE from 'three';
+import * as THREE from '../../lib/three/build/three.module.js';
 
 const VERT = `uniform vec4 uCurl; varying vec2 vUv; varying vec3 vN, vP;
 void main(){ vec3 p = position; float s = p.y - uCurl.z; p.z += uCurl.x * p.x * p.x + uCurl.y * s * s; vUv = uv; vP = position;

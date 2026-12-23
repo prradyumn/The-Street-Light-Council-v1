@@ -1,6 +1,6 @@
 // The council's tools, used by several scenes: camera shots, the four tests, the ledger, the night clock.
-import * as THREE from 'three';
-import gsap from 'gsap';
+import * as THREE from '../../lib/three/build/three.module.js';
+import gsap from '../../lib/gsap/index.js';
 import { h, enter, leave, wait, ARROW, beckon } from '../core/ui.js';
 import { LAMP } from '../core/world.js';
 import * as C from '../sim/council.js';

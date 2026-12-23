@@ -1,22 +1,12 @@
 // The whole interface: nothing persistent on screen. Every element arrives on its own, in focus order,
 // and leaves before the next one needs the space.
-import gsap from 'gsap';
+import gsap from '../../lib/gsap/index.js';
 import { LINES, ON_RADIO } from '../vo/lines.js';
 import { Shell } from './shell.js';
+import { h } from './h.js';
 const VO = Object.fromEntries(LINES.map(([id, who, , text]) => [text, { id, who }]));
 const BY = Object.fromEntries(LINES.map(([id, who, , text]) => [id, [who, text]]));
 
-export function h(tag, attrs = {}, ...kids) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') el.className = v;
-    else if (k === 'html') el.innerHTML = v;
-    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-    else if (v !== false && v != null) el.setAttribute(k, v);
-  }
-  for (const c of kids.flat()) if (c != null) el.append(c.nodeType ? c : document.createTextNode(c));
-  return el;
-}
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const HAND = '<svg viewBox="0 0 48 48" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 28V12a3 3 0 0 1 6 0v11l10 2.4c3 .8 4.4 2.6 4 5.6l-1.4 8.500c-.4 2.400-2 3.500-4.300 3.500H22c-2 0-3.300-.8-4.400-2.300L10.500 31c-1.600-2.300 1-5 3.300-3.400z"/></svg>';
 export const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
@@ -187,7 +177,7 @@ export class UI {
     enter(foot, 0.35 + els.length * 0.32, 8); beckon(els, true, 1.6 + els.length * 0.32); this.idle(wrap, nudge || `Tap one, then press “${goLabel}”`, 9000);
     const key = (e) => {
       if (/^Digit[1-9]$/.test(e.code)) choose(+e.code.slice(5) - 1);
-      else if ((e.code === 'Enter' || e.code === 'NumpadEnter') && pick >= 0 && !locked && document.activeElement?.tagName !== 'TEXTAREA') go.click();
+      else if ((e.code === 'Enter' || e.code === 'NumpadEnter') && pick >= 0 && !locked && (document.activeElement || {}).tagName !== 'TEXTAREA') go.click();
     };
     addEventListener('keydown', key);
     await new Promise((r) => go.addEventListener('click', r, { once: true }));
@@ -300,4 +290,4 @@ export class UI {
 
   clear() { [...this.o.children].forEach((c) => { if (c !== this.spotEl) leave(c, 0.3); }); this.pins = []; this.unidle(); }
 }
-export { wait };
+export { h, wait };

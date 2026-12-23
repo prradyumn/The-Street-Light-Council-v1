@@ -1,15 +1,15 @@
 // Everything that moves or that the camera gets close to: the solar light, the kit bench, and the people
 // who use the lane (always seen from behind). Modelled in Blender, lit live by the lamp, sky and low sun.
-import * as THREE from 'three';
-import gsap from 'gsap';
+import * as THREE from '../../lib/three/build/three.module.js';
+import gsap from '../../lib/gsap/index.js';
 import { bytes } from './bytes.js';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { GLTFLoader } from '../../lib/three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '../../lib/three/addons/libs/meshopt_decoder.module.js';
 import { dress, wearLow } from './wear.js';
 import { LAMP } from './world.js';
 
 const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-export const TABLE = new THREE.Vector3(0.3, 0, -7.4), TOP = 0.76;
+export const TABLE = new THREE.Vector3(0.3, 0, -7.4); export const TOP = 0.76;
 
 // Woven cloth: a weave, a border near the hem, darker folds, and a gentle sway that grows toward the hem.
 function cloth(col, { border = null, y0 = 0, y1 = 100, check = 0, sway = 1 } = {}) {

@@ -1,6 +1,6 @@
 // The numbers the lesson rests on (brief, section 10). SIMULATED: 1 kit LED = 2 W of the real lamp,
 // night ends at 6:30 am, the battery gets 56 Wh on a winter day.
-export const LIMIT = 56, W = 2, END = 30.5;            // hours are counted from midnight before: 18 = 6 pm, 30.5 = 6:30 am
+export const LIMIT = 56; export const W = 2; export const END = 30.5;            // hours are counted from midnight before: 18 = 6 pm, 30.5 = 6:30 am
 export const LAYER = [null, { t: '4:45 pm', on: 16.75 }, { t: '5:30 pm', on: 17.5 }, { t: '6:00 pm', on: 18 }, { t: '6:30 pm', on: 18.5 }, { t: '7:00 pm', on: 19 }];
 export const HOOD = ['none', 'card', 'foil'];
 export const HOODNAME = ['no hood', 'card hood', 'foil hood'];

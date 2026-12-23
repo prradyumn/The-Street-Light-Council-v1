@@ -1,8 +1,8 @@
 // One renderer, one pass, one steady frame loop. No post effects: glow is drawn as sprites, so there is nothing
 // between the scene and the screen that can smear, flash or stall.
-import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import gsap from 'gsap';
+import * as THREE from '../../lib/three/build/three.module.js';
+import { RoomEnvironment } from '../../lib/three/addons/environments/RoomEnvironment.js';
+import gsap from '../../lib/gsap/index.js';
 
 export function detectTier() {
   const q = new URLSearchParams(location.search).get('tier'); if (q) return q;

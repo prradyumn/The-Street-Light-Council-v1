@@ -3,27 +3,21 @@
   "tasks": [
     {
       "label": "dev",
-      "type": "npm",
-      "script": "dev",
+      "type": "shell",
       "isBackground": true,
       "problemMatcher": [],
-      "group": "build"
+      "group": "build",
+      "command": "python3 tools/serve.py"
     },
     {
       "label": "build",
-      "type": "npm",
-      "script": "build",
+      "type": "shell",
       "problemMatcher": [],
       "group": {
         "kind": "build",
         "isDefault": true
-      }
-    },
-    {
-      "label": "install",
-      "type": "shell",
-      "command": "npm install",
-      "problemMatcher": []
+      },
+      "command": "python3 tools/pack.py"
     }
   ]
 }

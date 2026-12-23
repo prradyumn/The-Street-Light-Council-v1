@@ -1,17 +1,14 @@
-import './style.css';
-import './skai/skai.css';
-import gsap from 'gsap';
+import gsap from '../lib/gsap/index.js';
 import { Stage } from './core/stage.js';
 import { World } from './core/world.js';
 import { Props } from './core/props.js';
 import { Envelope } from './core/envelope.js';
 import { UI, h } from './core/ui.js';
 import { Audio } from './core/audio.js';
+import { ASSETS as A, loadSkai, loadVoices } from './core/files.js';
 import { s1 } from './scenes/s1.js'; import { s2 } from './scenes/s2.js'; import { s3, s4 } from './scenes/s3.js'; import { s5 } from './scenes/s5.js'; import { s6 } from './scenes/s6.js'; import { s7 } from './scenes/s7.js'; import { s8 } from './scenes/s8.js';
 import * as C from './sim/council.js'; import { S } from './scenes/kit.js';
 
-const files = import.meta.glob('./assets/*.{webp,jpg,png,glb,json,mp3}', { eager: true, query: '?url', import: 'default' }), A = {};
-for (const [p, u] of Object.entries(files)) A[p.split('/').pop().replace(/\.\w+$/, '')] = u;
 const app = document.getElementById('app'), front = document.getElementById('front'), enterB = document.getElementById('enter');
 document.body.insertAdjacentHTML('beforeend', '<div id="rotate"><div><b>The Street Light Council</b>Turn your phone sideways to begin.</div></div>');
 const fit = () => { const ae = document.activeElement; if (ae && ae.tagName === 'TEXTAREA' && app.dataset.scale) return; const de = document.documentElement, w = de.clientWidth || innerWidth, H = de.clientHeight || innerHeight, s = Math.min(w / 1280, H / 720); app.style.transform = `translate(${(w - 1280 * s) / 2}px, ${(H - 720 * s) / 2}px) scale(${s})`; app.dataset.scale = s; app.classList.toggle('small', s < 0.8); app.classList.toggle('tiny', s < 0.65); };
@@ -38,10 +35,10 @@ async function boot() {
   const step = (k) => { done = Math.min(1, done + k); label.textContent = `Lighting the lane · ${Math.round(done * 100)}%`; bar.style.transform = `scaleX(${done})`; };
   try {
     const fonts = Promise.all(['400 20px Mukta', '600 20px Mukta', '800 20px Mukta', '600 20px Caveat', '400 20px Rozha', '500 20px "Chakra Petch"', '600 20px "Chakra Petch"', '700 20px "Chakra Petch"', '400 20px Inter', '600 20px Inter'].map((f) => document.fonts.load(f)));
-    G.world = new World(stage); const lane = G.world.load(A, step); await fonts; await lane; G.props = new Props(stage, G.world); await G.props.load(A.props); step(0.1); G.env = new Envelope(stage, gsap);
+    G.world = new World(stage); const lane = G.world.load(A, step), skai = loadSkai(); await fonts; await skai; await lane; G.props = new Props(stage, G.world); await G.props.load(A.props); step(0.1); G.env = new Envelope(stage, gsap);
     await stage.warm((k) => step(k * 0.15)); await rehearse(); step(1);
   } catch (e) { console.error('LOAD', e && e.stack); label.textContent = 'The lane could not load. Refresh to try again.'; return; }
-  stage.cover(true); stage.ready = true; label.textContent = 'Enter the lane'; enterB.disabled = false;
+  stage.cover(true); stage.ready = true; label.textContent = 'Enter the lane'; enterB.disabled = false; loadVoices();
   const [hash, flag] = location.hash.slice(1).split('-'), from = hash.replace('b', ''); if (hash !== from) G.part = 2;
   enterB.onclick = () => { enterB.disabled = true; ui.soundOn(); if (flag === 'fps') meter(); stage.cover(false); front.classList.add('off'); setTimeout(() => { front.remove(); ui.shell.start(); play(ORDER.includes(from) ? from : 's1'); }, 720); };
   if (flag === 'qa') enterB.click();   // after a QA jump, straight in

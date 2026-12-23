@@ -1,10 +1,10 @@
 // The lane. Blender traced six lights separately (sky, bare lamp, hooded lamp, dusk sun, dawn sun, house bulbs);
 // one small shader mixes them, so any hour of the night and any lamp setting costs the same as a flat picture.
-import * as THREE from 'three';
-import gsap from 'gsap';
+import * as THREE from '../../lib/three/build/three.module.js';
+import gsap from '../../lib/gsap/index.js';
 import { bytes, json, breathe } from './bytes.js';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { GLTFLoader } from '../../lib/three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '../../lib/three/addons/libs/meshopt_decoder.module.js';
 
 export const LAMP = new THREE.Vector3(0.95, 5.02, -10);
 const C = (h) => new THREE.Color(h);

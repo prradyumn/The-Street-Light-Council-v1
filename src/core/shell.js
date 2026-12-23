@@ -1,9 +1,8 @@
 // The SKAI shell from the Figma file "SKAI final", page Electronic and engineering: exit tab and logo, sound and info
 // keys, timer, progress rail, hint bulb, pop-up. Positions and sizes are Figma's own pixels (1920 x 1080 frame); each
 // corner is scaled once in skai.css. It holds no game rules: scenes call setProgress(), ui.idle() feeds the hint.
-import { h } from './ui.js';
-const files = import.meta.glob('../skai/*.svg', { eager: true, query: '?url', import: 'default' }), A = {};
-for (const [p, u] of Object.entries(files)) A[p.split('/').pop().replace('.svg', '')] = u;
+import { h } from './h.js';
+import { SKAI as A } from './files.js';
 // One asset at its Figma position. The file keeps its own width and height.
 const pic = (name, x, y, cls = '') => h('img', { src: A[name], alt: '', draggable: 'false', class: cls, style: `left:${x}px;top:${y}px` });
 const wire = (x, y, w, ht, r = 0) => h('span', { class: 'wire', style: `left:${x}px;top:${y}px;width:${w}px;height:${ht}px;border-radius:${r}px` });
