@@ -8,13 +8,13 @@ GPU = {'metal': ['--use-angle=metal'], 'swiftshader': ['--use-angle=swiftshader'
 # Anything of the game's that sits under the shell (exit, logo, keys, timer, rail, bulb, open hint), in stage pixels.
 OVER = r"""()=>{const hud=document.querySelector('#hud'); if(!hud||+getComputedStyle(hud).opacity<.9||document.querySelector('.modal')) return []; const s=document.querySelector('#app').getBoundingClientRect().width/1280, R=(e)=>e.getBoundingClientRect();
  const H=[...hud.querySelectorAll('#exit,.tl img,.key,.timer,.rail,#bulb,.hint:not([hidden]) img')].map(e=>[e.id||e.className||(e.closest('.hint')?'hint':'logo'),R(e)]).filter(([,r])=>r.width), out=[];
- for(const e of document.querySelectorAll('#overlay *,.stamp *,.title *')){ let o=1,x=e; while(x&&x.id!=='app'){o*=+getComputedStyle(x).opacity;x=x.parentElement} if(o<.5) continue; const box=e.matches('button,.qcard,.strip,.radio,.dock,.final,.decide,.ledger,.field'), own=[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()); if(!box&&!own) continue; let r; if(box) r=R(e); else {const g=document.createRange();g.selectNodeContents(e);r=g.getBoundingClientRect()}
+ for(const e of document.querySelectorAll('#overlay *,.stamp *,.title *,.step')){ let o=1,x=e; while(x&&x.id!=='app'){o*=+getComputedStyle(x).opacity;x=x.parentElement} if(o<.5||e.matches('.sr')) continue; const box=e.matches('button,.qcard,.strip,.radio,.dock,.final,.decide,.ledger,.field'), own=[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()); if(!box&&!own) continue; let r; if(box) r=R(e); else {const g=document.createRange();g.selectNodeContents(e);r=g.getBoundingClientRect()}
   for(const [n,h] of H){const w=Math.min(r.right,h.right)-Math.max(r.left,h.left),v=Math.min(r.bottom,h.bottom)-Math.max(r.top,h.top); if(w>4*s&&v>4*s) out.push(n+' / '+(e.className||e.tagName)+': '+e.textContent.slice(0,30)+' '+Math.round(w/s)+'x'+Math.round(v/s))}} return out}"""
 FIND = r"""(P)=>{
  const vis=e=>{if(!e||!e.isConnected||e.disabled)return 0;let o=1,x=e;while(x&&x.id!=='overlay'&&x!==document.body){o*=+getComputedStyle(x).opacity;x=x.parentElement}return o>.6&&getComputedStyle(e).pointerEvents!=='none'};
  const at=e=>{const r=e.getBoundingClientRect();const x=r.left+r.width/2,y=r.top+r.height/2;const t=document.elementFromPoint(x,y);return {x,y,hit:!!t&&(t===e||e.contains(t)),w:r.width,h:r.height,off:r.left<-1||r.top<-1||r.right>innerWidth+1||r.bottom>innerHeight+1,t:(e.textContent||'').slice(0,40)}};
  const q=s=>[...document.querySelectorAll(s)].filter(vis); const G=window.__G,C=window.__C,W=G.world.set; const mk=(k,e)=>e?({k,...at(e)}):null; const go=q('.go');
- const se=q('.sealed')[0]; if(se&&!go.length) return mk('hold',se);
+ if(go[0]&&/letter/i.test(go[0].textContent)&&go[0].matches('.letter')) return mk(/Close/.test(go[0].textContent)?'close':'open',go[0]);
  const ta=q('textarea')[0]; if(ta){ if(P.junk&&!ta.value) return mk('junk',ta); const c=q('.reason .chip')[0]; if(c&&!ta.value) return mk('chip',c); if(document.querySelector('.go[disabled]')) return mk('type',ta); }
  const lh=q('.linehit'); if(lh.length) return mk('line',lh[C.pathLine({leds:W.leds,hood:W.hood})-1]);
  const st=q('.strip'); if(st.length||document.querySelector('.strips')){ if(st.length<4) return null; const T=e=>e.textContent.replace(/^\d/,''); const ob=st.find(e=>/will say/.test(T(e))),rq=st.find(e=>/^So /.test(T(e))),ld=st.find(e=>/!|decide\. That|^What kind/.test(T(e))),ev=st.find(e=>e!==ob&&e!==rq&&e!==ld); if(P.bad){return mk('badstrip',P.bad===1?rq:ld)} const n=[ob,ev,rq].find(e=>e&&!e.classList.contains('on')); return n?mk('strip',n):null;}
@@ -58,7 +58,7 @@ async def main():
             if min(a['w'], a['h']) < 30: small[a['k']] = round(min(a['w'], a['h']))
             if key != last: print(f"{n:03d} {int(now-t0):4d}s {await pg.evaluate('()=>__G.at')} {a['k']:9s} {a['t']}", flush=True)
             last = key; k = a['k']
-            if k == 'hold': await pg.mouse.move(a['x'], a['y']); await pg.mouse.down(); await pg.wait_for_timeout(3000); await shot(); await pg.wait_for_timeout(1000); await pg.mouse.up(); await pg.wait_for_timeout(900); continue
+            if k == 'close': await pg.wait_for_timeout(int(E('LISTEN', '1500'))); await shot()
             if k in ('type', 'junk'):
                 await pg.mouse.click(a['x'], a['y']); await pg.keyboard.press('End'); await pg.keyboard.type('aaaaaaaaaaaaaaaaaaaa' if k == 'junk' else ' it read line 3 on 50 Wh, and it lasts to dawn'); await pg.wait_for_timeout(300)
                 if k == 'junk': P['junk'] = False; print('junk refused:', await pg.evaluate("()=>!!document.querySelector('.go[disabled]')")); await pg.evaluate("()=>{const t=document.querySelector('textarea');t.value='';t.dispatchEvent(new Event('input'))}")

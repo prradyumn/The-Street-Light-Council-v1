@@ -30,7 +30,7 @@ export async function s4(G) {
     const say = w === 2 ? ['Only the switch-on time moved.', nx.layers < before.k ? 'More shade, so the sensor sees “night” sooner.' : 'The sensor now waits for a darker sky.'] : w === 0 ? [line === before.line ? 'The path line did not move.' : `The path went from line ${before.line} to line ${line}.`, 'Same sensor, so the same switch-on time. The glare did not change either.'] : [win !== before.win ? (win ? 'The hood hid the LEDs from the cot.' : 'Without a hood, the glare is back.') : 'The bedroom view stayed the same.', `The path ${line === before.line ? 'still' : 'now'} reads line ${line}.`];
     v = await ui.verdict(ch.includes(g) ? 'Your prediction held' : ch.length ? 'Not what you predicted' : 'Nothing you predicted changed', say[0], say[1]); await ui.tap(1600); await leave(v);
     if (w === 1 && nx.hood && !G.hoods) await hoods(G, nx);
-    if (n >= 1) { if (n === 4) break; const el = ui.ask(`${G.rows.length} tests on the ledger`, 'Enough evidence to face the council?'); const c = await choice(G, ['Call the council', 'Run one more test']); await leave(el); if (c === 0) break; }
+    if (n >= 1) { if (n === 4) break; const el = ui.ask(`${G.rows.length} tests on the ledger`, 'Enough evidence to face the council?'); const c = await choice(G, ['Call the council', 'Run one more test'], 1, 'More tests give you more to argue with. You decide when it is enough'); await leave(el); if (c === 0) break; }
   }
   if (!G.hoods) await hoods(G, G.cur, !foilTold);   // nobody leaves the bench without seeing what foil does
   props.clearSheets(); benchOn(G, false);

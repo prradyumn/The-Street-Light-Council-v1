@@ -18,11 +18,19 @@ const fit = () => { const ae = document.activeElement; if (ae && ae.tagName === 
 fit(); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250)); document.addEventListener('focusout', () => setTimeout(fit, 300));
 const audio = new Audio(), stage = new Stage(document.getElementById('gl'));
 const dpr = () => stage.resize(+app.dataset.scale || 1); dpr(); addEventListener('resize', dpr); gsap.ticker.lagSmoothing(120, 20);
+// QA: Q opens a list of the ten steps and jumps to one. A jump reloads, so no half-finished scene is left running.
+const JUMP = [['s1', 'Cold open and notes'], ['s2', 'Four letters'], ['s3', 'First tests'], ['s4', 'One change at a time'], ['s5', 'Speak for a neighbour'], ['s6', 'Three LEDs all night'], ['s6b', 'Work out the energy'], ['s7', 'Agree on one setting'], ['s7b', 'Put it in writing'], ['s8', 'Final test and letter']];
+addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || /TEXTAREA|INPUT/.test(e.target.tagName) || !window.__G) return; const sh = ui.shell, qa = sh.open && sh.open.qa;
+  if (e.code === 'KeyQ' && (qa || !sh.open)) { e.preventDefault(); e.stopImmediatePropagation(); qa ? sh.open.close() : sh.qa(JUMP, jump); } else if (qa && /^(Digit|Numpad)\d$/.test(e.code)) { e.stopImmediatePropagation(); jump(JUMP[(+e.code.slice(-1) + 9) % 10][0]); }
+}, true);
+const jump = (id) => { location.hash = `${id}-qa`; location.reload(); };
 const ui = new UI(app, stage, audio); ui.A = A; const G = { stage, ui, audio, A }; window.__G = G; window.__gsap = gsap; window.__C = C; window.__S = S;
 addEventListener('unhandledrejection', (e) => console.error('UNHANDLED', e.reason && (e.reason.stack || e.reason)));
 const SC = { s1, s2, s3, s4, s5, s6, s7, s8 }, ORDER = Object.keys(SC);
 // The rail has ten segments. The night (s6) and the decision (s7) take two each: watch then work it out, decide then sign.
 const STEP = { s1: 1, s2: 2, s3: 3, s4: 4, s5: 5, s6: 6, s7: 8, s8: 10 };
+const TASK = { s2: 'Read four letters', s3: 'Test the lamp as it is', s4: 'Change one thing, test again', s5: 'Speak for a neighbour', s6: 'Watch three LEDs all night', s7: 'Agree on one setting', s8: 'Final test, then one letter' };
 
 // The front page is already on screen (index.html). Load behind it and count up on its one button.
 async function boot() {
@@ -34,7 +42,9 @@ async function boot() {
     await stage.warm((k) => step(k * 0.15)); await rehearse(); step(1);
   } catch (e) { console.error('LOAD', e && e.stack); label.textContent = 'The lane could not load. Refresh to try again.'; return; }
   stage.cover(true); stage.ready = true; label.textContent = 'Enter the lane'; enterB.disabled = false;
-  enterB.onclick = () => { enterB.disabled = true; ui.soundOn(); const [from, flag] = location.hash.slice(1).split('-'); if (flag === 'fps') meter(); stage.cover(false); front.classList.add('off'); setTimeout(() => { front.remove(); ui.shell.start(); play(ORDER.includes(from) ? from : 's1'); }, 720); };
+  const [hash, flag] = location.hash.slice(1).split('-'), from = hash.replace('b', ''); if (hash !== from) G.part = 2;
+  enterB.onclick = () => { enterB.disabled = true; ui.soundOn(); if (flag === 'fps') meter(); stage.cover(false); front.classList.add('off'); setTimeout(() => { front.remove(); ui.shell.start(); play(ORDER.includes(from) ? from : 's1'); }, 720); };
+  if (flag === 'qa') enterB.click();   // after a QA jump, straight in
 }
 // Draw every kind of view once, one per frame, so nothing is built or uploaded in the middle of the game.
 async function rehearse() {
@@ -43,5 +53,5 @@ async function rehearse() {
   sh.removeFromParent(); all(false); P.setKit({ leds: 3, layers: 3, hood: 0 }, true); ui.warm();
 }
 function meter() { const m = h('div', { class: 'stamp', style: 'left:auto;right:20px;top:auto;bottom:10px;z-index:70' }); app.append(m); let worst = 0, l = 0; gsap.ticker.add(() => { const n = performance.now(); if (l && n - l < 1000) worst = Math.max(worst, n - l); l = n; }); setInterval(() => { m.textContent = `${stage.fps} fps · slowest frame ${Math.round(worst)} ms · resolution ${stage.renderer.getPixelRatio().toFixed(2)}`; worst = 0; }, 1000); }
-async function play(from) { for (let i = ORDER.indexOf(from); i < ORDER.length; i++) { G.at = ORDER[i]; ui.shell.setProgress(STEP[ORDER[i]]); try { if (i > ORDER.indexOf(from)) ui.dissolve(1.0); const r = SC[ORDER[i]](G); if (i === ORDER.indexOf(from) && ORDER[i] !== 's1') ui.black(false, 0.8); await r; } catch (e) { console.error('SCENE', ORDER[i], e && e.stack); throw e; } ui.clear(); } }
+async function play(from) { for (let i = ORDER.indexOf(from); i < ORDER.length; i++) { G.at = ORDER[i]; if (!G.part) ui.step(STEP[ORDER[i]], TASK[ORDER[i]]); try { if (i > ORDER.indexOf(from)) ui.dissolve(1.0); const r = SC[ORDER[i]](G); if (i === ORDER.indexOf(from) && ORDER[i] !== 's1') ui.black(false, 0.8); await r; } catch (e) { console.error('SCENE', ORDER[i], e && e.stack); throw e; } G.part = 0; ui.clear(); } }
 boot();

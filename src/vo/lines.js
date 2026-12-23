@@ -4,8 +4,8 @@ export const LINES = [
   ['a1', 'Sushila-ji', 'quiet wonder, slightly out of breath from walking', 'Forty years I walked this lane by touch. Now I can see my own feet.'],
   ['a2', 'Abbu', 'warm, amused', 'The light works. And now everybody has an opinion.'],
   ['a3', 'Abbu', 'matter-of-fact', 'The Pradhan wants one setting, signed, before the school bell. Tonight, you are the council.'],
-  ['b1', 'Abbu', 'lowering his voice', 'Four neighbours. Four sealed cards. Hold one to read it. Let go, and it shuts.'],
-  ['b2', 'Abbu', 'practical', 'If there are four of you, take one each and pass the screen. Never show your card.'],
+  ['b1', 'Abbu', 'lowering his voice', 'Four neighbours. Four sealed letters. Open each one, and hear what they need.'],
+  ['b2', 'Abbu', 'practical', 'If there are four of you, take one each. Remember what your neighbour cannot accept.'],
   ['c1', 'Abbu', 'proud', 'Our whole street light, small enough to argue over.'],
   ['c2', 'Abbu', 'explaining', 'This little eye watches the daylight. When it sees enough dark, the LEDs come on.'],
   ['c3', 'Abbu', 'firm', 'Battery off before you change anything. And foil never touches the board.'],
@@ -35,5 +35,15 @@ export const LINES = [
   ['h1', 'Abbu', 'quietly excited', 'Same light, three tries. Then we let it run until morning.'],
   ['h2', 'Sushila-ji', 'smiling', 'There you are.'],
   ['h3', 'Abbu', 'warm', 'One more thing. Write a line to the neighbour who gave up the most.'],
+  // The notes on the pole and the four letters, read out by the people who wrote them. The paper is their caption, so the
+  // letters must match `who` and `card` in src/sim/council.js, and the notes must match props.js.
+  ['n1', 'Sushila-ji', 'asking politely', 'Brighter, please. I walk at five.'],
+  ['n2', 'Mrs Verma', 'at the end of her patience', 'Dimmer! The baby sleeps facing this pole.'],
+  ['n3', 'Farida', 'worried, polite', 'On earlier. Children come home at six fifteen.'],
+  ['n4', 'Kamal', 'dry', 'Fewer hours. Batteries cost money.'],
+  ['l1', 'Sushila-ji', 'reading her own letter', 'Sushila-ji. I am sixty-eight. I walk this lane at five. I want three LEDs, enough to read path line two. I will not accept dark before six thirty in the morning, or a path worse than line three. I could give up the evening switch-on time.'],
+  ['l2', 'Mrs Verma', 'reading her own letter', 'The Vermas. Our baby sleeps facing the pole. We want one LED, on as late as possible. We will not accept any LED seen from the bedroom. We could give up brightness, if the light is shielded.'],
+  ['l3', 'Farida', 'reading her own letter', 'Farida. My children come home from tuition at six fifteen. I want the light on by five thirty. I will not accept a light that comes on later than six. I could give up brightness.'],
+  ['l4', 'Kamal', 'reading his own letter', 'Kamal. I collect the maintenance money. I want it on at six thirty, with few LEDs. I will not accept more than fifty watt-hours a night. I could give up the hood. I will pay for it.'],
 ];
 export const ON_RADIO = {};

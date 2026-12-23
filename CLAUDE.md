@@ -1,32 +1,34 @@
 # The Street Light Council (SKAI Grade 9, electronics + collaboration)
 Rules from Prady: only the SKAI shell stays on screen (hidden between the film bars), one thing at a time, cinematic camera, realistic but light, no AI faces (people are seen from behind), natural grade and never pink.
 ## Scenes
-s1 cold open and notes, s2 sealed cards (press and hold), s3 baseline tests, s4 one change at a time (in s3.js), s5 objection first, s6 the night with three LEDs + hours across midnight, s7 decision, stamps, minority notes, review trigger, s8 final test, full night, letter, decision card.
+s1 cold open and notes, s2 sealed letters (one button opens and closes, each read aloud by its writer), s3 baseline tests, s4 one change at a time (in s3.js), s5 objection first, s6 the night with three LEDs + hours across midnight, s7 decision, stamps, minority notes, review trigger, s8 final test, full night, letter, decision card.
 ## Front page
 `index.html` holds the cover as plain HTML with its own styles, so it paints before the game arrives; `frontFirst()` in `vite.config.js` moves the script to the end. The button counts loading steps, then says "Enter the lane". The picture is `src/cover/cover_lane.webp` (Gemini). Keep it out of `src/assets`, or it is embedded twice. The `src-only` script sends a source page opened without the dev server to `dist/index.html` (it used to wait at 0% forever); the build strips it.
 ## SKAI skin (`src/skai/`, `core/shell.js`)
 - From Figma "SKAI final", page "Electronic and engineering" (1920 x 1080; the stage is that x 0.6667). Follow Figma exactly. The SVGs are its own files: do not redraw, recolour or resize them; stretch plates and panels with `border-image`.
 - `skai.css` loads after `style.css` and holds every colour and font as a variable. Scope new rules with `#app`, or the old small-screen rules win. The old look is still in `style.css`.
-- `ui.shell`: `setProgress(done, total)`, `setTime(seconds)`, `modal({title, sub, body, actions})`, `confirmExit()`, `info()`, `setHint(words)`. Steps are set in `STEP` in `main.js` (plus 7 in s6 and 9 in s7).
+- `ui.shell`: `setProgress(done, total)`, `setTime(seconds)`, `modal({title, sub, body, actions})`, `confirmExit()`, `info()`, `setHint(words)`. Steps and their names are `STEP` and `TASK` in `main.js` (plus 7 in s6 and 9 in s7); `ui.step()` shows the name once as the rail moves on.
 - Hints from `ui.idle()` open the bulb's card. Timed moves wait while a pop-up is open (`whenClear`).
 - The keys own the top right, the rail the right edge, the bulb the bottom left. `play.py` prints OVERLAP when anything sits under them; HINT=1 also opens the hint on every screen.
 - Letters, notes and signs inside the 3D lane keep their own handwriting and print.
 
 ## Screen helpers (`core/ui.js`)
-- Lines and results move on by themselves; `ui.tap(min, host, ms)` draws the thin time bar and a tap skips it.
-- `beckon()` is the soft glow; `ui.idle(at, words, delay)` says a hint after a pause. Hints say how to act or where to look, never the answer.
+- The story never waits for a tap. Lines and results move on by themselves; `ui.tap(min, host, ms)` draws the thin time bar. Taps do nothing there; Space or Enter skips (for testing).
+- `beckon()` is the soft glow; `ui.idle(at, words, delay, more)` opens the hint card after a pause and `ui.point()` sends a tapping hand to the control (over a set of answers it visits all of them); `more` is a second hint. After a choice, the hint moves to the button that confirms it. Hints say how to act or where to look, never the answer.
 - `ui.number()` is the keypad for calculations. `ui.reason()` is writing: starters and leads do not count, only the student's own real words do.
 - Show one thing at a time: verdicts, the setting and the final card all arrive in steps. Label simulated numbers "simulated".
-- `core/envelope.js` is the 3D letter: held to open, folds shut on letting go, seal stays cracked.
+- `core/envelope.js` is the 3D letter: `open()`, `shut()`, `away()`; the seal stays cracked.
 ## Light
 `tools/lane_bake.py` traces six lights apart (sky, bare, hood, dusk, dawn, house); `world.js` mixes them, so `setTime(hour)` and `setup({leds, hood})` cost nothing. Maps are cube-root encoded. Vertex colour red = surface kind / 4 (1 plaster, 2 ground, 3 wood/cloth), stored linear.
 Rebuild: `lane_build.py`, `lane_bake.py pack export`, `lane_bake.py albedo sky bare hood dusk dawn house` (about 25 min), `lane_tex.py`, then `npx gltfpack -i raw/lane_raw.glb -o src/assets/lane.glb -cc -kn -km -kv -vp 16 -vtf` (-vtf is required). Props: `props_build.py`, then gltfpack with `-cc -kn -km -kv -vp 14`. Needs `pip install bpy opencv-python`.
 ## Numbers
 Only 2 LEDs + 6:00 pm + foil hood meets all four red lines. Path-line readings are simulated: check against the kit's dry run. Later than 6:00 pm assumes the kit has a preset screw.
 ## Voices
-All 34 lines are recorded: `src/assets/vo_<id>.mp3`, ids and exact text in `src/vo/lines.js`. `tools/voices.py` holds the cast, acting tags and loudness step: `python3 tools/voices.py a1` records a line again (spends credits), `check` listens back with speech-to-text. The key lives in the git-ignored `.env`; never print or commit it. If you change a line's text, record it again. Words on screen follow the voice length. Total file must stay under 6 MB (5.86 now), so about 0.14 MB is left.
+All 42 lines are recorded, with the pole notes (n1 to n4) and the letters (l1 to l4), whose words must match `who` and `card` in `council.js`: `src/assets/vo_<id>.mp3`, ids and exact text in `src/vo/lines.js`. `tools/voices.py` holds the cast, acting tags and loudness step: `python3 tools/voices.py a1` records a line again (spends credits), `master` remakes the small files from `raw/vo` for free, `check` listens back with speech-to-text. The key lives in the git-ignored `.env`; never print or commit it. If you change a line's text, record it again. Words on screen follow the voice length. Total file must stay under 6 MB (5.95 now), so about 0.05 MB is left.
 ## Tests
 `tools/tests/play.py` plays with real clicks (env FROM, UNTIL, W, H, TOUCH, TIER, LEDS, LAY, HOOD, MISS, JUNK, SHOTS, CHROME). Run parts side by side (s1-s4, s4-s6, s6-s7, s7-end) to check play; run it alone with SHOTS=0 to judge smoothness. Its report lists slow frames (J), wordy screens (W) and anything built mid-game (TX, should be one entry). `tools/tests/look.py` renders fixed views.
+## QA
+Q opens a list of the ten steps (`JUMP` in `main.js`); a click or 1 to 9 and 0 jumps by reloading at `#s4-qa`. `#s6b` and `#s7b` start halfway through those scenes, with sample results. Q is ignored while typing. It is in the build that students get.
 ## Smoothness rules (do not undo)
 - One render pass, no post effects, no `backdrop-filter`, no CSS blur, no mask over the canvas: each caused flashes or stalls. Glow is sprites.
 - Anything new on screen must be built during loading: `stage.warm()` and `rehearse()` in `main.js` compile and upload it.

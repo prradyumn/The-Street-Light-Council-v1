@@ -54,8 +54,14 @@ export class Shell {
       this.togglePop(false); this.closeHint(); this.app.append(el); this.open = { el, close }; this.audio.hold(); bs[0].focus({ preventScroll: true });
     });
   }
+  // The QA list (Q key). It pauses the game like any pop-up.
+  qa(list, go) {
+    const close = () => { this.open = null; el.remove(); this.audio.resume(); this.waiting.splice(0).forEach((f) => f()); }, bs = list.map(([id, name], i) => h('button', { onclick: () => go(id) }, h('b', {}, String(i + 1)), name));
+    const el = h('div', { class: 'qa', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'QA: jump to a step' }, h('div', {}, h('h2', {}, 'QA: jump to a step'), h('div', { class: 'l' }, ...bs), h('p', {}, 'Press 1 to 9, or 0 for step 10. Q closes this.')));
+    this.togglePop(false); this.closeHint(); document.body.append(el); this.open = { el, close, qa: true }; this.audio.hold(); bs[0].focus({ preventScroll: true });
+  }
   // Runs f now, or as soon as the open pop-up closes.
   whenClear(f) { this.open ? this.waiting.push(f) : f(); }
-  info() { return this.modal({ title: 'Mission', sub: 'Four neighbours. One lamp. One night’s battery.', body: 'The Pradhan wants one setting, signed, before the school bell. Tonight, you are the council.' }); }
+  info() { return this.modal({ title: 'Mission', sub: this.task ? `Now: ${this.task}` : 'Four neighbours. One lamp. One night’s battery.', body: 'The Pradhan wants one setting, signed, before the school bell. Tonight, you are the council.' }); }
   async confirmExit() { this.audio.click(); if (await this.modal({ title: 'Leave the lane?', body: 'Your progress will be lost.', actions: ['Stay', 'Leave'], bulb: false }) === 1) { location.hash = ''; location.reload(); } }
 }

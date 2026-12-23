@@ -18,6 +18,7 @@ export function h(tag, attrs = {}, ...kids) {
   return el;
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const HAND = '<svg viewBox="0 0 48 48" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 28V12a3 3 0 0 1 6 0v11l10 2.4c3 .8 4.4 2.6 4 5.6l-1.4 8.500c-.4 2.400-2 3.500-4.300 3.500H22c-2 0-3.300-.8-4.400-2.300L10.500 31c-1.600-2.300 1-5 3.300-3.400z"/></svg>';
 export const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
 // Elements enter out of a soft blur and settle; they leave the same way.
@@ -98,18 +99,15 @@ export class UI {
     let voice = null;
     if (url) { el.classList.add(radio ? 'onradio' : 'inperson'); voice = await this.audio.voice(url, radio); }
     enter(el.querySelector('.who'), 0, 6);
-    // a tap while the line is still appearing finishes it; the next tap moves on
+    // the story moves by itself and ignores taps, so nobody cuts a voice short by accident. Space or Enter still skips.
     const spans = el.querySelectorAll('.line span');
     const per = voice ? Math.max(0.03, (voice.dur * 0.9) / spans.length) : 0.045;
     const typing = gsap.to(spans, { opacity: 1, duration: 0.25, stagger: per, ease: 'none' });
     this.voice = voice;
-    const skip = h('div', { class: 'hot', style: 'position:absolute;inset:0;z-index:19' });
-    const finish = (e) => { if (e.type === 'keydown' && !['Space', 'Enter'].includes(e.code)) return; typing.progress(1); };
-    skip.addEventListener('pointerdown', finish); addEventListener('keydown', finish);
-    this.o.append(skip);
+    const finish = (e) => { if (['Space', 'Enter'].includes(e.code)) typing.progress(1); }; addEventListener('keydown', finish);
     await typing;
-    skip.remove(); removeEventListener('keydown', finish);
-    // The line moves on by itself when the voice ends, or after reading time until voices exist. A tap moves it on sooner.
+    removeEventListener('keydown', finish);
+    // The line moves on by itself when the voice ends, or after reading time until voices exist.
     const left = typeof auto === 'number' ? auto : voice ? Math.max(600, voice.dur * 100 + 650) : Math.max(1500, words.length * 230);
     await this.tap(0, el, left, true);
     if (voice) voice.stop();
@@ -117,19 +115,19 @@ export class UI {
   }
   async lines(list) { for (const [who, line, o] of list) await this.say(who, line, o); }
 
-  // Moves on by itself once there has been time to read `host`; a thin bar under it shows how long. Tap, Space or Enter is sooner.
+  // Moves on by itself once there has been time to read `host`; a thin bar under it shows how long. Taps do nothing; Space or Enter is sooner.
   tap(min = 0, host = null, ms = 0, bare = false) {
     host = host || [...this.o.querySelectorAll('.verdict, .radio')].pop() || null; const words = host ? host.textContent.trim().split(/\s+/).length : 8;
-    ms = ms || Math.max(min, Math.min(11000, 1500 + words * 290));
+    ms = ms || Math.max(min, Math.min(9000, 1500 + words * 290));
     return new Promise((res) => {
       const bar = !bare && host ? h('div', { class: 'autobar', style: `--d:${ms}ms` }, h('i')) : null; if (bar) host.append(bar);
-      const catcher = h('div', { class: 'hot', style: 'position:absolute;inset:0;z-index:33' }); this.o.append(catcher); const born = performance.now();
+      const born = performance.now();
       const done = (e) => {
         if (e && e.type === 'keydown' && !['Space', 'Enter'].includes(e.code)) return;
         if (e && performance.now() - born < 450) return;   // a fast double-tap must not skip the next thing unread
-        clearTimeout(t); catcher.remove(); bar && bar.remove(); removeEventListener('keydown', done); if (e) this.audio.click(); res();
+        clearTimeout(t); bar && bar.remove(); removeEventListener('keydown', done); if (e) this.audio.click(); res();
       };
-      const t = setTimeout(() => this.shell.whenClear(done), ms); catcher.addEventListener('pointerdown', done); addEventListener('keydown', done);
+      const t = setTimeout(() => this.shell.whenClear(done), ms); addEventListener('keydown', done);
     });
   }
 
@@ -154,7 +152,7 @@ export class UI {
   }
 
   // ------------------------------------------------------------ questions and choices
-  ask(k, q, d = '') {
+  ask(k, q, d = '') { this.unstep();
     const scrim = h('div', { class: 'scrim' });
     const el = h('div', { class: 'ask' }, h('div', { class: 'k' }, k), h('div', { class: 'q' }, q), d ? h('div', { class: 'd' }, d) : null);
     el._scrim = scrim;
@@ -176,7 +174,7 @@ export class UI {
       if (locked || i < 0 || i >= els.length) return;
       pick = i; this.audio.click();
       els.forEach((e, j) => { e.classList.toggle('sel', j === i); e.classList.toggle('dim', j !== i); e.setAttribute('aria-checked', j === i ? 'true' : 'false'); });
-      go.disabled = false; hint.textContent = ''; beckon(els, false); beckon(go, true, 0.2); this.unidle();
+      go.disabled = false; hint.textContent = ''; beckon(els, false); beckon(go, true, 0.2); this.idle(go, `Sure? Press “${goLabel}”. Or tap another one`, 7000);
       gsap.fromTo(els[i].querySelector('.ic'), { scale: 0.85 }, { scale: 1, duration: 0.5, ease: 'back.out(3)' });
     };
     const els = items.map((it, i) => h('button', { class: 'card qcard hot', role: 'radio', 'aria-checked': 'false', onclick: () => choose(i) },
@@ -210,7 +208,7 @@ export class UI {
     const chips = starters.length ? h('div', { class: 'chips' }, h('span', { class: 'lbl' }, 'Start with'), ...starters.map((s) => h('button', { class: 'chip hot', onclick: () => { ta.value = s + ' '; ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); check(); } }, s + '…'))) : null;
     const el = h('div', { class: 'reason' }, field, chips), go = h('button', { class: 'go hot', html: `${goLabel} ${ARROW}`, disabled: true });
     const own = () => { const v = ta.value.trim(), s = starters.filter((x) => v.startsWith(x)).sort((a, b) => b.length - a.length)[0]; return s ? v.slice(s.length) : v; };
-    const check = () => { const ok = realWords(own(), words); go.disabled = !ok; count.textContent = ok ? '✓' : ta.value.trim() ? 'Add a few words of your own' : ''; count.classList.toggle('ok', ok); beckon(go, ok, 0.2); beckon(field, !ta.value.trim()); if (ta.value.trim()) this.unidle(); };
+    const check = () => { const ok = realWords(own(), words); go.disabled = !ok; count.textContent = ok ? '✓' : ta.value.trim() ? 'Add a few words of your own' : ''; count.classList.toggle('ok', ok); beckon(go, ok, 0.2); beckon(field, !ta.value.trim()); if (ta.value.trim()) this.idle(ok ? go : field, ok ? `When it says what you mean, press “${goLabel}”` : 'Keep going. Add a few words of your own', 8000); };
     ta.addEventListener('input', check); this.o.append(el, go); enter(field, 0.3); if (chips) enter(chips, 0.6); enter(go, 0.8, 10); check(); this.idle(field, nudge, 8000);
     await new Promise((r) => go.addEventListener('click', r, { once: true })); this.unidle(); this.audio.good(); ta.blur(); await Promise.all([leave(el), leave(go)]); return `${lead} ${ta.value.trim()}`.trim();
   }
@@ -219,12 +217,12 @@ export class UI {
   async number({ eq, unit = '', answer, hints = [] }) {
     const box = h('b', { class: 'blank' }, '?'), line = h('div', { class: 'calc' }, h('span', { html: eq }), ' = ', box, ' ' + unit), help = h('div', { class: 'calchelp' }), pad = h('div', { class: 'pad' }); let v = '', miss = 0;
     const show = () => { box.textContent = v || '?'; ok.disabled = !v; beckon(ok, !!v, 0.3); };
-    const press = (k) => { if (pad.dataset.l) return; this.audio.click(); this.unidle(); v = k === '⌫' ? v.slice(0, -1) : v.length < 5 && !(k === '.' && v.includes('.')) ? v + k : v; box.classList.remove('bad'); show(); };
+    const press = (k) => { if (pad.dataset.l) return; this.audio.click(); v = k === '⌫' ? v.slice(0, -1) : v.length < 5 && !(k === '.' && v.includes('.')) ? v + k : v; box.classList.remove('bad'); show(); this.idle(v ? ok : pad, v ? 'Is that the whole number? Press “Check”' : 'Multiply across, then type it here', 7000); };
     const keys = [...'1234567890.⌫'].map((k) => h('button', { class: 'seg hot', 'aria-label': k === '⌫' ? 'Delete' : k, onclick: () => press(k) }, k)), ok = h('button', { class: 'act hot', disabled: true }, 'Check'); pad.append(...keys, ok);
     this.o.append(line, help, pad); enter(line, 0.2, 10); enter(pad, 0.5, 14); beckon(box); this.idle(pad, 'Multiply across, then type it here', 9000);
     const key = (e) => { if (/^[0-9.]$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Enter' && v) ok.click(); }; addEventListener('keydown', key);
     await new Promise((res) => { ok.onclick = () => { if (pad.dataset.l) return; if (Math.abs(parseFloat(v) - answer) < 0.051) { pad.dataset.l = 1; box.classList.add('ok'); this.audio.good(); res(); return; }
-      this.audio.soft(); box.classList.add('bad'); help.innerHTML = hints[Math.min(miss, hints.length - 1)] || ''; enter(help, 0, 4); v = ''; ok.disabled = true; beckon(ok, false); if (++miss >= 3) { pad.dataset.l = 1; setTimeout(() => { box.textContent = String(answer); box.classList.remove('bad'); box.classList.add('ok'); res(); }, 1600); } }; });
+      this.audio.soft(); box.classList.add('bad'); help.innerHTML = hints[Math.min(miss, hints.length - 1)] || ''; enter(help, 0, 4); v = ''; ok.disabled = true; beckon(ok, false); this.idle(pad, 'Read the line under the sum, then try again', 7000); if (++miss >= 3) { pad.dataset.l = 1; setTimeout(() => { box.textContent = String(answer); box.classList.remove('bad'); box.classList.add('ok'); res(); }, 1600); } }; });
     removeEventListener('keydown', key); beckon(box, false); this.unidle(); leave(pad, 0.3); await wait(1300); await Promise.all([leave(line), leave(help)]); return miss;
   }
 
@@ -239,7 +237,7 @@ export class UI {
 
   // ------------------------------------------------------------ the bench dock: one segmented control and one action
   dock(label, options, { value = 0, action = null, onChange = () => {}, pickFirst = false } = {}) {
-    const segs = options.map((o, i) => h('button', { class: 'seg hot' + (i === value && !pickFirst ? ' on' : ''), onclick: () => { segs.forEach((s, j) => s.classList.toggle('on', j === i)); this.audio.click(); this.poke(); if (act) act.disabled = false; onChange(i); if (act) { beckon(act, !act.disabled, 0.3); beckon(segs, act.disabled); } } }, o));
+    const segs = options.map((o, i) => h('button', { class: 'seg hot' + (i === value && !pickFirst ? ' on' : ''), onclick: () => { segs.forEach((s, j) => s.classList.toggle('on', j === i)); this.audio.click(); this.poke(); if (act) act.disabled = false; onChange(i); if (act) { beckon(act, !act.disabled, 0.3); beckon(segs, act.disabled); this.idle(act.disabled ? el : act, act.disabled ? 'That is what is fitted now. Pick a different one' : `Now press “${action}”`, 7000); } } }, o));
     const act = action ? h('button', { class: 'act hot', disabled: pickFirst || null }, action) : null;
     const el = h('div', { class: 'dock' }, h('span', { class: 'lab' }, label), ...segs, act);
     this.o.append(el); enter(el, 0, 18); beckon(segs, true, 1.4);
@@ -264,7 +262,7 @@ export class UI {
   clearPins() { return Promise.all(this.pins.slice().map((p) => p.close())); }
 
   // A one-line finding at the top, over a soft scrim that fades the scene behind the words.
-  async verdict(k, t, d = '', color = 'var(--go)') { const hold = 0;
+  async verdict(k, t, d = '', color = 'var(--go)') { this.unstep(); const hold = 0;
     const scrim = h('div', { class: 'scrim' });
     const el = h('div', { class: 'verdict' }, h('div', { class: 'k', style: `color:${color}` }, k), h('div', { class: 't' }, t), d ? h('div', { class: 'd' }, d) : null);
     this.o.append(scrim, el); enter(scrim, 0, 0); enter(el.querySelector('.k'), 0, 0); enter(el.querySelector('.t'), 0.15);
@@ -276,14 +274,28 @@ export class UI {
   // ------------------------------------------------------------ idle help: nothing until the student stalls
   // `at`: an element, a 3D point or a stage point. The words come only after a real pause, go at the first touch, and
   // come back if the student stalls again. They say how to play, never which answer to give.
-  idle(at, words, delay = 8000) {
-    this.unidle(); if (!words) return; const dead = () => at.nodeType && !at.isConnected;
-    // The words go in the template's hint card; the bulb can also open them early. A place in the scene still gets its ring.
-    const show = () => { if (dead()) return this.unidle(); if (!at.nodeType) { const p = at.isVector3 ? this.stage.toScreen(at) : at; this.ringEl = h('div', { class: 'ring', style: `left:${p.x}px;top:${p.y}px` }); this.o.append(this.ringEl); enter(this.ringEl, 0, 0); } this.shell.openHint(); };
-    const arm = (e) => { if (e && e.target.closest && e.target.closest('#hud, .modal')) return; clearTimeout(this.idleT); leave(this.ringEl, 0.2); this.ringEl = null; this.shell.closeHint(); if (e && dead()) return this.unidle(); this.idleT = setTimeout(show, delay); };
+  // `at` can also be a list of elements. `more` is a second hint, for a student who is still stuck after the first.
+  idle(at, words, delay = 8000, more = '') {
+    this.unidle(); if (!words) return; const el = at.nodeType ? at : Array.isArray(at) ? at[0] : null, dead = () => el && !el.isConnected; delay = Math.max(4000, delay * 0.6);
+    // The words go in the template's hint card, and a hand shows where to tap. The bulb opens the words early.
+    const show = () => { if (dead()) return this.unidle(); if (this.shell.open) { this.idleT = setTimeout(show, 1500); return; } if (!el) { const p = at.isVector3 ? this.stage.toScreen(at) : at; this.ringEl = h('div', { class: 'ring', style: `left:${p.x}px;top:${p.y}px` }); this.o.append(this.ringEl); enter(this.ringEl, 0, 0); } this.shell.openHint(); this.point(at); if (more) this.idleT = setTimeout(() => { if (dead()) return this.unidle(); this.shell.setHint(more); this.shell.openHint(); }, 9000); };
+    const arm = (e) => { if (e && e.target.closest && e.target.closest('#hud, .modal')) return; clearTimeout(this.idleT); this.unpoint(); leave(this.ringEl, 0.2); this.ringEl = null; this.shell.closeHint(); if (e && dead()) return this.unidle(); this.idleT = setTimeout(show, delay); };
     this.shell.setHint(words); addEventListener('pointerdown', arm); addEventListener('keydown', arm); this.idleOff = () => { removeEventListener('pointerdown', arm); removeEventListener('keydown', arm); }; arm();
   }
-  unidle() { clearTimeout(this.idleT); if (this.idleOff) { this.idleOff(); this.idleOff = null; } leave(this.ringEl, 0.2); this.ringEl = null; this.shell.setHint(''); }
+  unidle() { clearTimeout(this.idleT); this.unpoint(); if (this.idleOff) { this.idleOff(); this.idleOff = null; } leave(this.ringEl, 0.2); this.ringEl = null; this.shell.setHint(''); }
+
+  // A hand that taps the next control. Over a set of answers it visits every one in turn, so it never picks for the student.
+  point(at) {
+    this.unpoint(); const hand = (this.hand = h('div', { class: 'hand', 'aria-hidden': 'true', html: HAND })); this.o.append(hand); let i = 0, first = true;
+    const free = (e) => e.isConnected && !e.disabled && e.offsetWidth, spots = () => { if (!at.nodeType && !Array.isArray(at)) return [at.isVector3 ? this.stage.toScreen(at) : at]; let E = Array.isArray(at) ? at.filter(free) : at.matches('button') ? [at] : [...at.querySelectorAll('button')].filter(free); if (!E.length || E.length > 5) E = [Array.isArray(at) ? at[0] : at]; const a = this.app.getBoundingClientRect(), s = a.width / 1280; return E.map((e) => { const r = e.getBoundingClientRect(); return { x: (r.left - a.left + r.width * 0.84) / s, y: (r.top - a.top + r.height * 0.66) / s }; }); };
+    const hop = () => { if (this.hand !== hand) return; const P = spots(), p = P[i++ % P.length]; gsap.to(hand, { x: p.x, y: p.y, duration: first ? 0 : 0.55, ease: 'power2.inOut', onComplete: () => gsap.fromTo(hand.firstChild, { scale: 1 }, { scale: 0.8, duration: 0.2, yoyo: true, repeat: 1, ease: 'power2.inOut' }) }); if (first) gsap.fromTo(hand, { opacity: 0 }, { opacity: 1, duration: 0.3 }); first = false; this.handT = setTimeout(hop, 1350); };
+    this.handT = setTimeout(hop, 350);   // after an open hint has slid the answers aside
+  }
+  unpoint() { clearTimeout(this.handT); if (this.hand) { gsap.killTweensOf(this.hand); this.hand.remove(); this.hand = null; } }
+
+  // Says what this part of the game is about, once, as the rail moves on. It leaves by itself, or as soon as a question needs the space.
+  step(n, words) { this.unstep(); this.shell.setProgress(n); this.shell.task = words; if (!words) return; const el = (this.stepEl = h('div', { class: 'quote step', role: 'status' }, h('b', {}, `Step ${n} of 10`), words)); this.app.append(el); enter(el, 0.7, -10); this.stepT = setTimeout(() => this.unstep(), 4800); }
+  unstep() { clearTimeout(this.stepT); leave(this.stepEl, 0.3); this.stepEl = null; }
   poke() {}
 
   clear() { [...this.o.children].forEach((c) => { if (c !== this.spotEl) leave(c, 0.3); }); this.pins = []; this.unidle(); }

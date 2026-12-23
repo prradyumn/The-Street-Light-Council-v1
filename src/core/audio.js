@@ -17,7 +17,7 @@ export class Audio {
     if (this.ctx.state === 'suspended' && !this.held) this.ctx.resume();
     return this.ctx;
   }
-  toggle() { this.on = !this.on; if (this.on) { this.ensure(); this.chime(0.25); } else { this.bed(false); this.hum(0); } return this.on; }
+  toggle() { this.on = !this.on; if (this.on) { this.ensure(); this.chime(0.25); } else { this.bed(false); this.hum(0); if (this.curVoice) this.curVoice.stop(); } return this.on; }
   env(node, t, a, peak, d) {
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);

@@ -10,7 +10,7 @@ export async function s1(G) {
   ui.dissolve(1.8); gsap.ticker.remove(follow); w.kill(); props.hide(); ui.bars(false);
   // day: the notes
   world.lamp(false, true); world.setTime(15.5); audio.night(0); stage.cut({ pos: [-0.9, 1.5, -3.6], look: [1.75, 2.5, -10], fov: 46 }); const mv = stage.shot({ ...S.pole, pos: [0.15, 1.6, -6.6] }, 6.5, 'power2.inOut'); await wait(1200); await ui.speak('a2'); await mv; stage.shot(S.pole, 1.2);
-  for (let i = 0; i < 4; i++) { const p = props.notes.children[i * 2].getWorldPosition(new stage.target.constructor()); stage.shot({ pos: [p.x - 0.32, p.y + 0.02, p.z + 1.25], look: [p.x, p.y, p.z], fov: 24 }, 1.0, 'power3.inOut'); audio.paper(); await wait(1000); await ui.tap(0, null, 2300, true); }
+  for (let i = 0; i < 4; i++) { const p = props.notes.children[i * 2].getWorldPosition(new stage.target.constructor()); stage.shot({ pos: [p.x - 0.32, p.y + 0.02, p.z + 1.25], look: [p.x, p.y, p.z], fov: 24 }, 1.0, 'power3.inOut'); audio.paper(); await wait(800); const v = await audio.voice(G.A['vo_n' + (i + 1)]); await ui.tap(0, null, v ? v.dur * 1000 + 350 : 2500, true); }
   stage.shot({ pos: [0.2, 1.15, -6.4], look: [1.5, 3.55, -10], fov: 46 }, 1.8); await wait(1700); await ui.speak('a3');   // the notes have left the lower left before the words arrive
 }
 const benchOff = (G) => { G.props.bench.visible = false; G.props.pcard.visible = false; };
